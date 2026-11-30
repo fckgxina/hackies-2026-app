@@ -188,12 +188,14 @@ export function telaCaminho() {
   };
   const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(true); g.explodir(0); g.raiz.rotation.set(0, 0, 0); };
   tl.entrar = () => { pegar(); };
-  const est = { ate: 0.0, pulso: 0 };
-  const limites = [0.575, 0.843, 1.0];
-  tl.estado = (p, imediato) => {
-    gsap.to(est, { ate: limites[p + 1] ?? 1, duration: imediato ? 0 : D(1.6), ease: 'mover' });
-    if (p < 0) irCam(tl, V(-0.42, 0.24, 0.42), V(-0.05, 0, 0), 0, true);
-    else if (p === 0) irCam(tl, V(0.3, 0.28, 0.6), V(0.05, -0.005, 0), 5.5, imediato, 'sine.inOut');
+  // o caminho inteiro já aparece montado (pedido do usuário); só os tópicos da coluna entram aos poucos.
+  // A câmera faz um movimento só, contínuo e lento, ao entrar na tela; a faísca corre o caminho em laço.
+  const est = { ate: 1, pulso: 0 };
+  tl.estado = (p) => {
+    if (p < 0) {
+      irCam(tl, V(-0.42, 0.24, 0.42), V(-0.05, 0, 0), 0, true);
+      irCam(tl, V(0.3, 0.28, 0.6), V(0.05, -0.005, 0), 9, false, 'sine.inOut');
+    }
   };
   tl.atualizar = (dt, t) => {
     tuboMat.uniforms.uAte.value = est.ate; tuboMat.uniforms.uT.value = t;
