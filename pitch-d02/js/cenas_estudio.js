@@ -157,7 +157,7 @@ export function telaCaminho() {
     tema: 'escuro', nome: 'O caminho', tempo: '0:20', passos: 2,
     notas: '<i>Resumindo o caminho: entram 600 volts e 2,8 ampères pela tampa de serviço. (clique) Os BCMs transformam isso em 37,5 volts e 44 ampères. (clique) Os seis DCMs entregam 15 volts e 100 ampères no conector do ROV. A corrente sobe à medida que a tensão cai: por isso a saída usa barras de cobre e conectores de 250 ampères.</i>',
     html: coluna('o caminho da energia.', [
-      { html: '<span class="ambar"><b>600 V · 2,8 A</b></span> entram pela tampa de serviço e vão aos BCMs.', tag: 'rendimento estimado de 88,8 %' },
+      { html: '<b>600 V · 2,8 A</b> entram pela tampa de serviço e vão aos BCMs.', tag: 'rendimento estimado de 88,8 %' },
       { p: 0, html: '<span class="azul"><b>37,5 V · 44 A</b></span> no barramento, até os DCMs.' },
       { p: 1, html: '<b>15 V · 100 A</b> pelas barras de cobre até o conector do ROV.', destaque: true },
     ]),
@@ -327,7 +327,7 @@ export function telaCustos() {
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
-    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2,
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, ritmo: 6.5,
     notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Ela abre só por um lado: a tampa de serviço sai e puxa o conjunto interno pela ponta aberta; a tampa cega fica fixa no tubo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) A tampa de serviço concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
     html: coluna('por dentro da garrafa.', [
       { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },

@@ -148,7 +148,7 @@ export function telaOQueFalta() {
 export function telaPerguntas() {
   const tl = novaTela({
     nome: 'Perguntas', tempo: '0:10', passos: 1, desloc: 0, tema: null, satur: 1.2, contraste: 0.35,
-    notas: '<i>Obrigado. Estamos à disposição para perguntas.</i> Embaixo do título, perguntas prováveis (do banco do roteiro) vão sendo digitadas e apagadas em laço. Clique: nomes da equipe. Para responder, use as telas de reserva do roteiro (PDF).',
+    notas: '<i>Obrigado. Estamos à disposição para perguntas.</i> Embaixo do título, perguntas prováveis (do banco do roteiro) vão sendo digitadas e apagadas em laço. Depois de alguns segundos aparecem os nomes da equipe. Para responder, use as telas de reserva do roteiro (PDF).',
     html: `
       <div class="t claro" data-p="-1" style="left:0; right:0; top:19vh; text-align:center">
         <div class="grande">Alguma pergunta?</div></div>

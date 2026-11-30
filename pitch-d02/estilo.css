@@ -83,7 +83,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .coluna .item b { font-weight: 680; font-stretch: 108%; }
 .coluna .item .tag { display: block; margin-top: 6px; }
 .tema-claro .coluna .item { border-left-color: rgba(24,24,27,.25); }
-.coluna .item.destaque { border-left-color: var(--ambar); }
+.coluna .item.destaque { border-left-color: rgba(255,255,255,.9); }   /* sem dourado na coluna (pedido do usuário) */
 .tela::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 600ms var(--ease-out); }
 .tela.tema-escuro::before { background: linear-gradient(90deg, rgba(3,7,12,.72) 0%, rgba(3,7,12,.5) 28%, rgba(3,7,12,0) 46%); opacity: 1; }
 .tela.tema-claro::before { background: linear-gradient(90deg, rgba(244,242,238,.88) 0%, rgba(244,242,238,.6) 28%, rgba(244,242,238,0) 46%); opacity: 1; }
@@ -91,10 +91,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .tema-escuro .coluna { color: #fff; }
 .grafico-reta { width: 100%; max-width: 30vw; height: auto; margin-top: 8px; }
 .grafico-reta .eixo { stroke: currentColor; opacity: .45; stroke-width: 1; }
-.grafico-reta .reta { fill: none; stroke: var(--ambar); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; transition: stroke-dashoffset 1600ms var(--ease-out) 400ms; }
+.grafico-reta .reta { fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; transition: stroke-dashoffset 1600ms var(--ease-out) 400ms; }
 .t.on .grafico-reta .reta { stroke-dashoffset: 0; }
 .grafico-reta text { fill: currentColor; opacity: .75; font-family: var(--mono); font-size: 11px; }
-.grafico-reta circle { fill: var(--ambar); }
+.grafico-reta circle { fill: #ffffff; }
 .medidor { width: 100%; max-width: 30vw; height: auto; margin-top: 12px; display: block; }
 .medidor .fundo { fill: currentColor; opacity: .14; }
 .medidor .cheio { fill: #7fb5f2; transform-box: fill-box; transform-origin: left center; transform: scaleX(0);

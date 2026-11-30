@@ -56,7 +56,7 @@ const INFO = {
 };
 INFO.pen3 = INFO.pen2;
 const CONTEINERES = ['tubo', 'tampa', 'tampacega', 'geral'];   // só são escolhidos se o clique não acertar nada dentro
-// sequência guiada, pelo caminho da energia: cada clique fora da garrafa (ou →, ou o passador) vai para a próxima peça;
+// sequência guiada, pelo caminho da energia: cada clique (ou →, ou o passador) vai para a próxima peça;
 // clicar numa peça abre aquela peça, e a sequência continua a partir dela. `de` = de onde olhar (os DCMs, por baixo da placa)
 const SEQUENCIA = [{ cats: ['pen1'] }, { cats: ['entrada'] }, { cats: ['bcm1', 'bcm2'] }, { cats: ['bus'] },
   { cats: ['dcm1', 'dcm2', 'dcm3', 'dcm4', 'dcm5', 'dcm6'], de: new THREE.Vector3(0.05, -0.45, 0.89) }, { cats: ['filtro'], de: new THREE.Vector3(0.05, -0.5, 0.86) },
@@ -66,7 +66,7 @@ const passoDe = (cat) => SEQUENCIA.findIndex((s) => s.cats.includes(cat));
 export function telaExplorar() {
   const tl = novaTela({
     tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: SEQUENCIA.length, interativa: true,
-    notas: 'Tela livre. Cada clique fora da garrafa (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, saída, conectores de saída, supervisão, placa fria, abas e tampa de serviço; depois segue para as perguntas. Clique numa peça para abrir aquela peça; a sequência continua dela. Arraste para girar e use a roda para aproximar; esquerda ou botão direito volta.',
+    notas: 'Tela livre. Cada clique (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, saída, conectores de saída, supervisão, placa fria, abas e tampa de serviço; depois segue para as perguntas. Duplo clique numa peça abre aquela peça; a sequência continua dela. Arraste para girar e use a roda para aproximar; esquerda ou botão direito volta.',
     html: `<div class="coluna"><div class="t titulo" data-p="-1">a garrafa, aberta.</div>
       <div class="t item destaque troca-js" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
   });
@@ -132,6 +132,15 @@ export function telaExplorar() {
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     let ini = null;
     canvas.addEventListener('pointerdown', (ev) => { if (controles.enabled) ini = { x: ev.clientX, y: ev.clientY, t: performance.now(), b: ev.button }; });
+    // um clique: próxima peça (na metade esquerda, a anterior); duplo clique numa peça: abre aquela peça.
+    // Com a câmera perto, quase todo ponto da tela tem alguma peça atrás; o duplo clique tira a ambiguidade.
+    let ultimo = 0, adiado = null;
+    const pecaNoPonto = (ev) => {
+      ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, tl.camera);
+      const dentro = ray.intersectObjects(g.malhas, false).find((h) => !CONTEINERES.includes(h.object.userData.cat));
+      if (dentro) escolher(dentro.object.userData.cat);
+    };
     canvas.addEventListener('pointerup', (ev) => {
       if (!controles.enabled || !ini || ev.button !== ini.b) return;
       const arrastou = Math.hypot(ev.clientX - ini.x, ev.clientY - ini.y) > 6 || performance.now() - ini.t > 450;
@@ -139,12 +148,12 @@ export function telaExplorar() {
       if (arrastou) return;
       if (ev.button === 2) { tl.navegar?.voltar(); return; }
       if (ev.button !== 0) return;
-      ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
-      ray.setFromCamera(ndc, tl.camera);
-      const hits = ray.intersectObjects(g.malhas, false);
-      if (!hits.length) { if (ev.clientX < innerWidth / 2) tl.navegar?.voltar(); else tl.navegar?.avancar(); return; }
-      const dentro = hits.find((h) => !CONTEINERES.includes(h.object.userData.cat));
-      escolher((dentro || hits[0]).object.userData.cat);
+      const agora = performance.now();
+      if (adiado && agora - ultimo < 320) { clearTimeout(adiado); adiado = null; pecaNoPonto(ev); return; }
+      ultimo = agora;
+      const esquerda = ev.clientX < innerWidth / 2;
+      clearTimeout(adiado);
+      adiado = setTimeout(() => { adiado = null; if (esquerda) tl.navegar?.voltar(); else tl.navegar?.avancar(); }, 320);
     });
   };
   tl.estado = (p, imediato) => {
