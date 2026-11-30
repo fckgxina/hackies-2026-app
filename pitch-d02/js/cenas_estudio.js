@@ -327,7 +327,7 @@ export function telaCustos() {
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
-    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, ritmo: 6.5,
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, ritmo: 6,
     notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Ela abre só por um lado: a tampa de serviço sai e puxa o conjunto interno pela ponta aberta; a tampa cega fica fixa no tubo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) A tampa de serviço concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
     html: coluna('por dentro da garrafa.', [
       { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },

@@ -237,9 +237,9 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     if (de && de !== telas[atual]) { de.dom.style.display = 'none'; de.sair?.(); }
   }
   // Passos automáticos (pedido do usuário): dentro de uma tela, o que vinha por clique aparece sozinho a cada `ritmo`
-  // segundos (padrão 5). O clique, as setas e o passador só trocam de tela. A tela interativa (garrafa aberta)
+  // segundos (padrão 2,5; o primeiro espera o fim da transição). O clique, as setas e o passador só trocam de tela. A tela interativa (garrafa aberta)
   // continua passo a passo no clique: cada clique vai para a próxima peça.
-  const RITMO = 5;
+  const RITMO = 2.5;
   let autoT = null;
   function passoSeguinte() {
     const tl = telas[atual];
@@ -251,7 +251,7 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     clearTimeout(autoT); autoT = null;
     const tl = telas[atual];
     if (!tl || tl.interativa || passo >= (tl.passos || 0) - 1) return;
-    autoT = setTimeout(() => { if (passoSeguinte()) agendar(); }, ((tl.ritmo ?? RITMO) + (primeiro ? 1.2 : 0)) * 1000);
+    autoT = setTimeout(() => { if (passoSeguinte()) agendar(); }, ((tl.ritmo ?? RITMO) + (primeiro ? 0.8 : 0)) * 1000);
   }
   function avancar() {
     const tl = telas[atual];
