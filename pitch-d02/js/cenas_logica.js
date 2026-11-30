@@ -47,7 +47,7 @@ export function telaDesafio() {
 // ============================================================ 3. por que dois estágios: a garrafa inteira, um estágio de cada vez
 export function telaDoisEstagios() {
   const tl = novaTela({
-    nome: 'Dois estágios', tempo: '0:30', passos: 2, tema: 'escuro',
+    nome: 'Dois estágios', tempo: '0:30', passos: 2, cliques: [1], tema: 'escuro',
     notas: '<i>Baixar de 600 para 15 volts num conversor só é uma relação de 40 para 1, com 100 ampères e isolação ao mesmo tempo: é difícil e perde rendimento. (clique) Por isso separamos as funções. Primeiro, o BCM — os dois módulos em cima da placa: isola e reduz 16 vezes. (clique) Depois, os DCMs — os seis embaixo da placa: regulam os 15 volts e dividem a corrente.</i>',
     html: coluna('por que dois estágios?', [
       { html: 'baixar <b>40 : 1</b> num só conversor, com 100 A e isolação, é difícil e perde rendimento.', tag: 'análise da equipe' },
@@ -90,7 +90,7 @@ export function telaDCM() {
       <text x="282" y="138">21,4 A</text><text x="0" y="124">15 V</text>
     </svg>`;
   const tl = novaTela({
-    nome: 'DCM', tempo: '0:35', passos: 2, tema: 'escuro',
+    nome: 'DCM', tempo: '0:35', passos: 2, cliques: [1], tema: 'escuro',
     notas: '<i>O DCM é quem regula: aceita de 16 a 50 volts e entrega 15 volts fixos. Se os 600 volts oscilarem, o barramento muda, mas a saída não. São os seis módulos acesos embaixo da placa. (clique) Seis módulos dividem 100 ampères sem fio de comunicação: cada um abaixa um pouco a tensão quando a corrente sobe — é a reta de carga. Cada um fica com 16,7 ampères, 78 % do que aguenta. (clique) Se um falhar em aberto, os outros cinco ainda entregam 107 ampères.</i>',
     html: coluna('DCM: a regulação.', [
       { html: 'aceita <b>16–50 V</b> e entrega <b>15 V fixos</b>: a variação da entrada não chega ao ROV.', tag: 'datasheet · DCM3623T50M17C2T00' },

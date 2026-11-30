@@ -237,9 +237,9 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     if (de && de !== telas[atual]) { de.dom.style.display = 'none'; de.sair?.(); }
   }
   // Passos automáticos (pedido do usuário): dentro de uma tela, o que vinha por clique aparece sozinho a cada `ritmo`
-  // segundos (padrão 2,5; o primeiro espera o fim da transição). O clique, as setas e o passador só trocam de tela. A tela interativa (garrafa aberta)
+  // segundos (padrão 1,5; o primeiro espera o fim da transição). O clique, as setas e o passador só trocam de tela. A tela interativa (garrafa aberta)
   // continua passo a passo no clique: cada clique vai para a próxima peça.
-  const RITMO = 2.5;
+  const RITMO = 1.5;
   let autoT = null;
   function passoSeguinte() {
     const tl = telas[atual];
@@ -247,22 +247,30 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     passo++; tl.estado?.(passo, false); aplicarTexto(tl, passo, false); atualizarNotas();
     return true;
   }
+  // passos que TROCAM o assunto na mesma tela (ex.: do BCM para o DCM) esperam o clique: `cliques` lista esses passos
+  const pedeClique = (tl, p) => (tl.cliques || []).includes(p);
   function agendar(primeiro = false) {
     clearTimeout(autoT); autoT = null;
     const tl = telas[atual];
-    if (!tl || tl.interativa || passo >= (tl.passos || 0) - 1) return;
+    if (!tl || tl.interativa || passo >= (tl.passos || 0) - 1 || pedeClique(tl, passo + 1)) return;
     autoT = setTimeout(() => { if (passoSeguinte()) agendar(); }, ((tl.ritmo ?? RITMO) + (primeiro ? 0.8 : 0)) * 1000);
   }
   function avancar() {
     const tl = telas[atual];
     if (!tl) return;   // clique durante o carregamento
     if (tl.interativa && passo < (tl.passos || 0) - 1) { passoSeguinte(); return; }
+    // se ainda há uma troca de assunto nesta tela, o clique faz a troca (mostrando antes o que faltava aparecer)
+    const prox = (tl.cliques || []).find((c) => c > passo);
+    if (prox !== undefined) { clearTimeout(autoT); while (passo < prox && passoSeguinte()); agendar(); return; }
     mostrar(atual + 1);
   }
   function voltar() {
     const tl = telas[atual];
     if (!tl) return;
     if (tl.interativa && passo > -1) { passo--; tl.estado?.(passo, false); aplicarTexto(tl, passo, false); atualizarNotas(); return; }
+    // desfaz a última troca de assunto (ex.: volta do DCM para o BCM); sem troca a desfazer, volta uma tela
+    const ant = [...(tl.cliques || [])].reverse().find((c) => c <= passo);
+    if (ant !== undefined) { clearTimeout(autoT); passo = ant - 1; tl.estado?.(passo, false); aplicarTexto(tl, passo, false); atualizarNotas(); return; }
     if (atual > 0) mostrar(atual - 1);
   }
   // a tela interativa já mostrou o passo p por conta própria (clique numa peça): só acerta o passo, o texto e as notas
@@ -278,7 +286,10 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     const tl = telas[atual];
     if (!tl) return;
     // nas telas automáticas, o "(clique)" das notas marca o passo que aparece sozinho
-    const txt = tl.interativa ? (tl.notas || '') : (tl.notas || '').replaceAll('(clique)', '<b>(passo seguinte, sozinho)</b>').replaceAll('(clique:', '<b>(sozinho:</b>');
+    let k = -1;
+    const txt = tl.interativa ? (tl.notas || '') : (tl.notas || '')
+      .replace(/\(clique\)/g, () => { k++; return pedeClique(tl, k) ? '<b>(clique: troca)</b>' : '<b>(sozinho)</b>'; })
+      .replaceAll('(clique:', '<b>(sozinho:</b>');
     notas.innerHTML = `<h4>${String(atual + 1).padStart(2, '0')} · ${tl.nome.toUpperCase()} · ${tl.tempo || ''} · passo ${passo + 2}/${(tl.passos || 0) + 1}</h4>${txt}`;
   }
 

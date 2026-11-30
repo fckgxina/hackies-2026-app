@@ -9,7 +9,8 @@
   Roda SEM INTERNET: bibliotecas em ../vendor/ e modelo em ../assets/3d/e13/.
   Abrir:  python -m http.server 5173 --directory app-web   →   http://localhost:5173/pitch-d02/
   Clique: metade direita da tela vai para a próxima TELA · metade esquerda (ou botão direito) volta. Dentro de cada tela,
-  os passos aparecem sozinhos a cada ~2,5 s (ritmo da tela); só a tela 13 avança peça a peça no clique.
+  os passos aparecem sozinhos a cada ~1,5 s; os que trocam o assunto (BCM → DCM etc., `cliques` da tela) esperam o clique;
+  a tela 13 avança peça a peça no clique.
   Tela 13 (a garrafa, aberta): um clique (ou →) vai para a próxima peça da sequência; duplo clique numa peça abre aquela; arrastar gira.
   Teclas: → espaço Enter avançam · ← volta · F tela cheia · N notas do apresentador
           R recomeça a tela · 1–9, 0 (10), - (11), = (12) pulam para a tela. Sem contador nem alças na tela (o número está nas notas).
@@ -33,6 +34,6 @@
 </div>
 <div id="notas" hidden></div>
 <div id="carga"><div class="carga-num">0</div><div class="carga-rot">[ preparando os mundos ]</div></div>
-<script type="module" src="js/principal.js?v=20"></script>
+<script type="module" src="js/principal.js?v=22"></script>
 </body>
 </html>

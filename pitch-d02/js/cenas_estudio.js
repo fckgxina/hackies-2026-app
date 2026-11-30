@@ -287,7 +287,7 @@ export function telaCustos() {
   const grafDcm = graficoPreco('preço do DCM por quantidade: 273,09 dólares a partir de 25 unidades e 256,14 a partir de 100',
     [[90, 273.09], [270, 256.14]], [240, 280], ['280', '240'], ['25 un.', '100 un.']);
   const tl = novaTela({
-    tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 2,
+    tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 2, cliques: [1],
     notas: '<i>O que faz a garrafa funcionar são os módulos Vicor: dois BCMs e seis DCMs. (clique) Pela tabela da Vicor, o BCM custa 1.129 dólares na unidade e cai para 768 a partir de 100 unidades: um terço a menos. (clique) O DCM a Vicor vende a partir de 25 unidades, por 273 dólares, e por 256 a partir de 100. Ou seja: em produção, o custo dos módulos cai.</i> Preços de tabela (MSRP) do site da Vicor em 30/11/2026, sem frete nem impostos; distribuidores cobram mais em compras pequenas.',
     // o BCM e o DCM ocupam o mesmo lugar na coluna: ao avançar, um sai e o outro entra
     html: coluna('quanto custam os módulos.', [
@@ -327,7 +327,7 @@ export function telaCustos() {
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
-    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, ritmo: 6,
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, cliques: [1],
     notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Ela abre só por um lado: a tampa de serviço sai e puxa o conjunto interno pela ponta aberta; a tampa cega fica fixa no tubo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) A tampa de serviço concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
     html: coluna('por dentro da garrafa.', [
       { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },
