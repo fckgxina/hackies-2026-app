@@ -294,7 +294,7 @@ export function telaCustos() {
       { html: 'o que faz a garrafa funcionar: <b>2 BCM</b> e <b>6 DCM</b> da Vicor.', tag: 'DEC-006' },
     ], { extra: `<div class="troca">
         <div class="t item destaque" data-p="0" data-ate="0">BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}<span class="tag">[ tabela da Vicor · 30/11/2026 ]</span></div>
-        <div class="t item destaque" data-p="1">DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}<span class="tag">[ tabela da Vicor · 30/11/2026 ]</span></div>
+        <div class="t item destaque" data-p="1" data-d="420">DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}<span class="tag">[ tabela da Vicor · 30/11/2026 ]</span></div>
       </div>` }),
   });
   fundoEstudio(tl.cena, 0x0d1726, 0x020306, 0x2a78d6, 0.3);

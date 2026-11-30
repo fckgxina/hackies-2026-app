@@ -109,6 +109,7 @@ export function telaDCM() {
   const rotulos = [];
   for (let k = 0; k < 6; k++) {
     const r = new THREE.Mesh(new THREE.PlaneGeometry(0.034, 0.0113), new THREE.MeshBasicMaterial({ map: valor('16,7 A', '#ffffff'), transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+    r.userData.txt = '16,7 A';
     r.renderOrder = 9; tl.cena.add(r); rotulos.push(r);
   }
   tl.montar = async (renderer) => {
@@ -123,13 +124,25 @@ export function telaDCM() {
     });
     caixa.getCenter(centro);
   };
-  const mudar = (r, txt, cor) => { r.material.map.dispose(); r.material.map = valor(txt, cor); };
+  const mudar = (r, txt, cor) => { if (r.userData.txt === txt) return; r.userData.txt = txt; r.material.map.dispose(); r.material.map = valor(txt, cor); };
   tl.estado = (p, imediato) => {
     g?.destacar(p >= 1 ? DCMS.filter((c) => c !== 'dcm3') : DCMS, { vermelhas: p >= 1 ? ['dcm3'] : [] });
     rotulos.forEach((r, k) => {
-      if (p >= 1) mudar(r, k === 2 ? 'falhou' : '20,0 A', k === 2 ? '#ff8a7a' : '#f5b301');
-      else mudar(r, '16,7 A', '#ffffff');
-      gsap.to(r.material, { opacity: p >= 0 ? 1 : 0, duration: imediato ? 0 : D(0.7), delay: imediato ? 0 : k * 0.06 });
+      const [txt, cor] = p >= 1 ? (k === 2 ? ['falhou', '#ff8a7a'] : ['20,0 A', '#f5b301']) : ['16,7 A', '#ffffff'];
+      const alvo = p >= 0 ? 1 : 0;
+      gsap.killTweensOf([r.material, r.scale]);
+      if (imediato || r.material.opacity < 0.05 || r.userData.txt === txt) {
+        mudar(r, txt, cor); r.scale.x = 1;
+        gsap.to(r.material, { opacity: alvo, duration: imediato ? 0 : D(0.7), delay: imediato ? 0 : k * 0.06 });
+      } else {
+        // o valor antigo é apagado e o novo é escrito no mesmo lugar
+        gsap.timeline({ delay: k * 0.07 })
+          .to(r.scale, { x: 0.04, duration: D(0.26), ease: 'power2.in' }, 0)
+          .to(r.material, { opacity: 0, duration: D(0.26) }, 0)
+          .add(() => mudar(r, txt, cor))
+          .to(r.scale, { x: 1, duration: D(0.5), ease: 'saida' })
+          .to(r.material, { opacity: alvo, duration: D(0.5) }, '<');
+      }
     });
     if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
     else irCam(tl, centro.clone().add(new THREE.Vector3(0.02, -0.22, 0.46)), centro.clone().add(new THREE.Vector3(0, -0.004, 0)), 1.8, imediato);

@@ -147,15 +147,14 @@ export function telaOQueFalta() {
 // ============================================================ 13. alguma pergunta? (à noite)
 export function telaPerguntas() {
   const tl = novaTela({
-    nome: 'Perguntas', tempo: '0:10', passos: 2, desloc: 0, tema: null, satur: 1.2, contraste: 0.35,
-    notas: '<i>Obrigado. Estamos à disposição para perguntas.</i> (clique: a própria tela "faz" a pergunta que ainda está em aberto; clique: nomes da equipe.) Para as perguntas, use as telas de reserva do roteiro (PDF).',
+    nome: 'Perguntas', tempo: '0:10', passos: 1, desloc: 0, tema: null, satur: 1.2, contraste: 0.35,
+    notas: '<i>Obrigado. Estamos à disposição para perguntas.</i> Embaixo do título, perguntas prováveis (do banco do roteiro) vão sendo digitadas e apagadas em laço. Clique: nomes da equipe. Para responder, use as telas de reserva do roteiro (PDF).',
     html: `
       <div class="t claro" data-p="-1" style="left:0; right:0; top:19vh; text-align:center">
         <div class="grande">Alguma pergunta?</div></div>
-      <div class="t claro" data-p="0" style="left:0; right:0; top:37vh; display:flex; justify-content:center">
-        <div class="caixa-texto"><i style="left:-5px;top:-5px"></i><i style="right:-5px;top:-5px"></i><i style="left:-5px;bottom:-5px"></i><i style="right:-5px;bottom:-5px"></i>
-          <span id="digita" class="medio cursor-dig"></span></div></div>
-      <div class="t claro" data-p="1" style="left:0; right:0; bottom:9vh; text-align:center">
+      <div class="t claro" data-p="-1" data-d="700" style="left:0; right:0; top:37vh; text-align:center">
+        <span id="digita" class="medio cursor-dig"></span></div>
+      <div class="t claro" data-p="0" style="left:0; right:0; bottom:9vh; text-align:center">
         <div class="medio">Willyans Chen · Cauã Peixoto · Spencer S. Garcia</div>
         <div class="tag">[ HackIES 2026 · IEEE IES SBC IFF Macaé · desafio proposto pela BRS Robótica Submarina ]</div></div>`,
   });
@@ -172,22 +171,28 @@ export function telaPerguntas() {
     fragmentShader: 'varying vec2 vUv; uniform float uT; void main(){ float r = length(vUv - .5) * 2.; float a = pow(max(1. - r, 0.), 2.2) * (.55 + .12 * sin(uT * 1.3)); gl_FragColor = vec4(vec3(.25, .55, 1.) * a, a); }' }));
   brilho.rotation.x = -Math.PI / 2; brilho.renderOrder = 3; tl.cena.add(brilho);
   tl.vinheta = () => 0.34;
+  // perguntas prováveis (banco de perguntas do roteiro, latex/roteiro-pitch/perguntas.tex): digitadas e apagadas em laço
+  const PERGUNTAS = ['Qual é a faixa real da tensão de entrada?', 'Por que não usar um conversor só, de 600 para 15 V?',
+    'Como seis DCMs dividem a corrente sem se comunicar?', 'O que acontece se um DCM falhar?', 'Como o calor sai de uma garrafa fechada?',
+    'Onde está a isolação galvânica?', 'A garrafa aguenta a pressão?', 'O que foi simulado e o que foi medido?'];
   let fila = null;
-  function digitar(textos) {
-    const el = tl.dom.querySelector('#digita'); if (!el) return;
+  function perguntasEmLaco() {
+    const el = tl.dom?.querySelector('#digita'); if (!el) return;
     fila?.kill(); el.textContent = '';
-    fila = gsap.timeline();
-    textos.forEach(([txt, apagar]) => {
-      for (let k = 1; k <= txt.length; k++) fila.add(() => { el.textContent = txt.slice(0, k); }, `+=${0.045 + Math.random() * 0.04}`);
-      if (apagar) { fila.add(() => {}, '+=0.9'); for (let k = txt.length - 1; k >= 0; k--) fila.add(() => { el.textContent = txt.slice(0, k); }, '+=0.025'); }
-    });
+    fila = gsap.timeline({ repeat: -1, delay: 1.4 });
+    for (const txt of PERGUNTAS) {
+      for (let k = 1; k <= txt.length; k++) fila.add(() => { el.textContent = txt.slice(0, k); }, `+=${0.045 + Math.random() * 0.035}`);
+      fila.add(() => {}, '+=1.9');
+      for (let k = txt.length - 1; k >= 0; k--) fila.add(() => { el.textContent = txt.slice(0, k); }, '+=0.022');
+      fila.add(() => {}, '+=0.35');
+    }
   }
   tl.estado = (p, imediato) => {
-    if (p === 0) setTimeout(() => digitar([['Eu tenho uma.', true], ['Qual é a faixa real da tensão de entrada?', false]]), 600);
-    if (p < 0) { fila?.kill(); const el = tl.dom?.querySelector('#digita'); if (el) el.textContent = ''; }
-    if (p < 0) irCam(tl, V(0, 1.25, 6), V(0, 3.0, -20), 0, true);
-    else if (p === 1) irCam(tl, V(0, 1.6, 6), V(0, 2.7, -20), 3.0, imediato, 'power2.inOut');
+    if (p < 0 && imediato) perguntasEmLaco();   // ao entrar na tela; continua rodando quando aparecem os nomes
+    if (p < 0) irCam(tl, V(0, 1.25, 6), V(0, 3.0, -20), imediato ? 0 : 2.0, imediato);
+    else irCam(tl, V(0, 1.6, 6), V(0, 2.7, -20), 3.0, imediato, 'power2.inOut');
   };
+  tl.sair = () => fila?.kill();
   tl.atualizar = (dt, t) => {
     oc.atualizar(t);
     const agua = oc.altura(ENTRA.x, ENTRA.z);

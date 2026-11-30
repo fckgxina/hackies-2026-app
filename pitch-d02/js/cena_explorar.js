@@ -56,13 +56,19 @@ const INFO = {
 };
 INFO.pen3 = INFO.pen2;
 const CONTEINERES = ['tubo', 'tampa', 'tampacega', 'geral'];   // só são escolhidos se o clique não acertar nada dentro
+// sequência guiada, pelo caminho da energia: cada clique fora da garrafa (ou →, ou o passador) vai para a próxima peça;
+// clicar numa peça abre aquela peça, e a sequência continua a partir dela. `de` = de onde olhar (os DCMs, por baixo da placa)
+const SEQUENCIA = [{ cats: ['pen1'] }, { cats: ['entrada'] }, { cats: ['bcm1', 'bcm2'] }, { cats: ['bus'] },
+  { cats: ['dcm1', 'dcm2', 'dcm3', 'dcm4', 'dcm5', 'dcm6'], de: new THREE.Vector3(0.05, -0.45, 0.89) }, { cats: ['filtro'], de: new THREE.Vector3(0.05, -0.5, 0.86) },
+  { cats: ['saida'] }, { cats: ['pen2', 'pen3'] }, { cats: ['supervisao'] }, { cats: ['placa'] }, { cats: ['abas'] }, { cats: ['tampa'] }];
+const passoDe = (cat) => SEQUENCIA.findIndex((s) => s.cats.includes(cat));
 
 export function telaExplorar() {
   const tl = novaTela({
-    tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: 0, interativa: true,
-    notas: 'Tela livre: arraste para girar e use a roda para aproximar. Clique numa peça para acendê-la e mostrar o que ela é. Clique fora da garrafa para navegar como nas outras telas (direita avança, esquerda volta); o botão direito e as setas também funcionam.',
+    tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: SEQUENCIA.length, interativa: true,
+    notas: 'Tela livre. Cada clique fora da garrafa (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, saída, conectores de saída, supervisão, placa fria, abas e tampa de serviço; depois segue para as perguntas. Clique numa peça para abrir aquela peça; a sequência continua dela. Arraste para girar e use a roda para aproximar; esquerda ou botão direito volta.',
     html: `<div class="coluna"><div class="t titulo" data-p="-1">a garrafa, aberta.</div>
-      <div class="t item destaque" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
+      <div class="t item destaque troca-js" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
   });
   fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.35);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
@@ -70,30 +76,44 @@ export function telaExplorar() {
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.2); k2.position.set(-2, 2, -3); tl.cena.add(k2);
   let g = null, controles = null, todas = [];
   const info = () => tl.dom?.querySelector('#explorar-info');
+  let trocaT = null;
   const mostrarInfo = (cat) => {
     const el = info(); if (!el) return;
     const i = cat && INFO[cat];
-    el.innerHTML = i ? `<b>${i.nome}</b><br><span style="opacity:.8">o que é:</span> ${i.e}<br><span style="opacity:.8">o que faz:</span> ${i.faz}<span class="tag">[ ${i.tag} ]</span>` : '';
-    el.style.display = i ? '' : 'none';
+    const html = i ? `<b>${i.nome}</b><br><span style="opacity:.8">o que é:</span> ${i.e}<br><span style="opacity:.8">o que faz:</span> ${i.faz}<span class="tag">[ ${i.tag} ]</span>` : '';
+    const visivel = el.style.display !== 'none' && el.innerHTML !== '';
+    if (visivel && el.innerHTML === html) return;
+    // apaga o texto da peça anterior e escreve o da nova, no mesmo lugar
+    clearTimeout(trocaT);
+    el.classList.add('apagando');
+    trocaT = setTimeout(() => {
+      el.innerHTML = html; el.style.display = html ? '' : 'none';
+      trocaT = setTimeout(() => el.classList.remove('apagando'), 30);
+    }, visivel ? 340 : 0);
   };
-  // aproxima a câmera da peça escolhida, mantendo o ângulo de onde o apresentador está olhando
-  const focar = (caixa) => {
+  // aproxima a câmera da peça escolhida, mantendo o ângulo de onde o apresentador está olhando (ou o ângulo `de` da sequência)
+  const focar = (caixa, de = null) => {
     if (!controles || caixa.isEmpty()) return;
     const c = caixa.getCenter(new THREE.Vector3()), tam = caixa.getSize(new THREE.Vector3()).length();
-    const dir = tl.camera.position.clone().sub(controles.target).normalize();
+    const dir = de ? de.clone().normalize() : tl.camera.position.clone().sub(controles.target).normalize();
     const dist = THREE.MathUtils.clamp(tam * 1.5 + 0.08, controles.minDistance, controles.maxDistance);
     const pos = c.clone().add(dir.multiplyScalar(dist));
     gsap.to(controles.target, { x: c.x, y: c.y, z: c.z, duration: D(1.2), ease: 'mover', overwrite: 'auto' });
     gsap.to(tl.camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: D(1.2), ease: 'mover', overwrite: 'auto' });
   };
-  const escolher = (cat, aproximar = false) => {
+  const mostrarGrupo = (grupo, de = null) => {
+    if (!g) return;
+    g.destacar(grupo);
+    focar(g.caixaCat(grupo), de);
+    mostrarInfo(grupo[0]);
+  };
+  const escolher = (cat) => {
     if (!g) return;
     if (cat && INFO[cat]) {
-      const grupo = cat.startsWith('pen2') || cat.startsWith('pen3') ? ['pen2', 'pen3'] : [cat];
-      g.destacar(grupo);
-      if (aproximar) focar(g.caixaCat(grupo));
-    } else g.destacar(todas);
-    mostrarInfo(cat && INFO[cat] ? cat : null);
+      mostrarGrupo(cat === 'pen2' || cat === 'pen3' ? ['pen2', 'pen3'] : [cat]);
+      const k = passoDe(cat);
+      if (k >= 0) tl.navegar?.ir(k);   // a sequência continua a partir desta peça
+    } else { g.destacar(todas); mostrarInfo(null); }
   };
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 });
@@ -124,15 +144,22 @@ export function telaExplorar() {
       const hits = ray.intersectObjects(g.malhas, false);
       if (!hits.length) { if (ev.clientX < innerWidth / 2) tl.navegar?.voltar(); else tl.navegar?.avancar(); return; }
       const dentro = hits.find((h) => !CONTEINERES.includes(h.object.userData.cat));
-      escolher((dentro || hits[0]).object.userData.cat, true);
+      escolher((dentro || hits[0]).object.userData.cat);
     });
   };
-  tl.estado = () => {
+  tl.estado = (p, imediato) => {
+    if (p >= 0) { const s = SEQUENCIA[p]; mostrarGrupo(s.cats, s.de || null); return; }
     gsap.killTweensOf([tl.camera.position, controles?.target].filter(Boolean));
-    tl.camera.position.copy(VISTA_GERAL.pos); tl.alvo.copy(VISTA_GERAL.alvo);
-    if (controles) { controles.target.copy(VISTA_GERAL.alvo); controles.update(); }
-    tl.camera.lookAt(tl.alvo);
-    if (g) escolher(null);
+    if (imediato || !controles) {
+      tl.camera.position.copy(VISTA_GERAL.pos); tl.alvo.copy(VISTA_GERAL.alvo);
+      if (controles) { controles.target.copy(VISTA_GERAL.alvo); controles.update(); }
+      tl.camera.lookAt(tl.alvo);
+    } else {
+      const a = VISTA_GERAL.alvo, q = VISTA_GERAL.pos;
+      gsap.to(controles.target, { x: a.x, y: a.y, z: a.z, duration: D(1.2), ease: 'mover' });
+      gsap.to(tl.camera.position, { x: q.x, y: q.y, z: q.z, duration: D(1.2), ease: 'mover' });
+    }
+    if (g) { g.destacar(todas); mostrarInfo(null); }
   };
   tl.entrar = () => { if (controles) controles.enabled = true; mostrarInfo(null); };
   tl.sair = () => { if (controles) controles.enabled = false; };

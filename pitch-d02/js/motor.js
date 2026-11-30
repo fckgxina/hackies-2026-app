@@ -126,7 +126,7 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     tela.dom.className = `tela${tela.tema ? ` tema-${tela.tema}` : ''}`; tela.dom.innerHTML = tela.html || ''; tela.dom.style.display = 'none';
     camada.appendChild(tela.dom);
     tela.alcas = tela.alcas || [];
-    tela.navegar = { avancar: () => avancar(), voltar: () => voltar() };   // para telas interativas que tratam o próprio clique
+    tela.navegar = { avancar: () => avancar(), voltar: () => voltar(), ir: (p) => irPasso(p) };   // para telas interativas que tratam o próprio clique
     telas.push(tela);
   }
 
@@ -246,6 +246,13 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     if (!tl) return;
     if (passo > -1) { passo--; tl.estado?.(passo, false); aplicarTexto(tl, passo, false); atualizarNotas(); }
     else if (atual > 0) mostrar(atual - 1);
+  }
+  // a tela interativa já mostrou o passo p por conta própria (clique numa peça): só acerta o passo, o texto e as notas
+  function irPasso(p) {
+    const tl = telas[atual];
+    if (!tl) return;
+    passo = Math.max(-1, Math.min(p, (tl.passos || 0) - 1));
+    aplicarTexto(tl, passo, false); atualizarNotas();
   }
   function recomecar() { const i = atual; atual = -1; telas[i].dom.style.display = 'none'; mostrar(i, true); }
 
