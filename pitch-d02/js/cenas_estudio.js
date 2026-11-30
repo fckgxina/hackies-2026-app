@@ -322,14 +322,17 @@ export function telaCustos() {
   return tl;
 }
 
-// ============================================================ 10. por dentro da garrafa
+// ============================================================ 10. por dentro da garrafa: abre só pela tampa de serviço
+// suavização 0→1 entre a e b (smootherstep)
+const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
     tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2,
-    notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) Ela abre por uma única tampa de serviço, que concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
+    notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Ela abre só por um lado: a tampa de serviço sai e puxa o conjunto interno pela ponta aberta; a tampa cega fica fixa no tubo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) A tampa de serviço concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
     html: coluna('por dentro da garrafa.', [
       { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },
-      { p: 0, html: '<b>0 interferências</b> em 1.084 pares de peças.', tag: 'verificação do modelo 3D · não é ensaio' },
+      { p: 0, html: 'abre <b>só pela tampa de serviço</b>: o conjunto sai pela ponta da direita; a tampa cega é fixa.', tag: 'DEC-005' },
+      { p: 0, d: 300, html: '<b>0 interferências</b> em 1.084 pares de peças.', tag: 'verificação do modelo 3D · não é ensaio' },
       { p: 1, html: '<b>uma tampa de serviço</b>: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
     ]),
   });
@@ -338,24 +341,50 @@ export function telaPorDentro() {
   const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(-1.5, 2.5, 2); tl.cena.add(k1);
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(2, 1, -1.5); tl.cena.add(k2);
   let g = null;
+  // Abertura em três fases, sem uma peça atravessar outra:
+  // 1) a tampa de serviço (+X) sai e puxa o conjunto interno pela ponta aberta (tubo e tampa cega ficam parados);
+  // 2) a tampa de serviço se afasta do conjunto;
+  // 3) as camadas se separam na vertical: BCMs e blocos (com os cabos deles) sobem; a placa de baixo desce mais
+  //    rápido que os DCMs, para nunca cruzar com eles; placa fria e trenó ficam no meio.
+  const SAI = 0.42, AFASTA = 0.1;
+  function abrir(t) {
+    if (!g) return;
+    const f1 = fase(t, 0.1, 0.48), f2 = fase(t, 0.42, 0.66), f3 = fase(t, 0.62, 1), f4 = fase(t, 0.59, 0.93);
+    for (const c of g.raiz.children) {
+      const { grupo, delta } = c.userData;
+      if (!delta) continue;
+      c.position.set(0, 0, 0);
+      if (grupo === 'tubo' || (grupo === 'tampa' && delta.x < 0)) continue;        // tubo e tampa cega: fixos
+      c.position.x = SAI * f1;
+      if (grupo === 'tampa') { c.position.x += AFASTA * f2; continue; }           // tampa de serviço
+      if (grupo === 'topo') c.position.y = 0.065 * f3;
+      else if (grupo === 'dcm') { c.position.y = -0.03 * f3; c.position.x += delta.x * f3; }
+      else if (grupo === 'pcb') c.position.y = -0.085 * f4;
+      else if (grupo === 'cabos') {
+        // cabos acompanham o que ligam: os de cima sobem com os BCMs, os da placa de baixo descem com ela
+        for (const m of c.children) {
+          const k = m.userData.cat;
+          m.position.y = k === 'bus' || k === 'entrada' ? 0.065 * f3 : k === 'filtro' ? -0.085 * f4 : 0;
+        }
+      }
+    }
+  }
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1.1 });
     await pegar();
   };
-  const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(false); g.raiz.rotation.set(0, 0, 0); };
+  const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(false); g.raiz.rotation.set(0, 0, 0); abrir(0); };
   tl.entrar = () => { pegar(); };
+  tl.sair = () => abrir(0);   // a garrafa é compartilhada com outras telas: volta fechada
   const est = { e: 0 };
-  tl.alcas = [
-    { alvo: () => g && g.caixaDe(g.grupo('topo')), rotulo: 'BCM · entrada · barramento', de: 0, ate: 0, margem: 4 },
-    { alvo: () => g && g.caixaDe(g.grupo('dcm')), rotulo: '6 × DCM', de: 0, ate: 0, margem: 4 },
-    { alvo: () => g && g.caixaDe(g.malhas.filter((m) => m.userData.nomes.some((n) => n.startsWith('ROV-CAP-002') || n.startsWith('ROV-PEN')))), rotulo: 'tampa de serviço · 20 mm', de: 1, margem: 6 }];
   tl.estado = (p, imediato) => {
-    gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 2.2 : 1.6), ease: 'saida' });
+    gsap.killTweensOf(est);
+    gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 3.6 : 2.4), ease: 'none' });
     if (p < 0) irCam(tl, V(-0.35, 0.22, 0.62), V(0, 0, 0), 0, true);
-    else if (p === 0) irCam(tl, V(-0.05, 0.62, 1.8), V(0.02, 0.02, 0), 2.0, imediato);
-    else irCam(tl, V(0.62, 0.06, 0.16), V(0.22, 0, 0), 2.0, imediato);
+    else if (p === 0) irCam(tl, V(0.24, 0.45, 1.78), V(0.29, 0.0, 0), 2.0, imediato, 'power2.inOut');
+    else irCam(tl, V(0.62, 0.06, 0.16), V(0.22, 0, 0), 2.4, imediato);
   };
-  tl.atualizar = (dt, t) => { if (g) g.explodir(est.e); olhar(tl); };
+  tl.atualizar = () => { abrir(est.e); olhar(tl); };
   return tl;
 }
 
@@ -371,37 +400,37 @@ export function telaDecisoes() {
       { p: 0, d: 400, html: '<b>0 interferências</b> no modelo 3D.', tag: 'modelo 3D' },
     ]),
   });
-  // mesa escura com uma poça de luz azul no centro; cartões azul-marinho com texto claro
+  // mesa escura com uma poça de luz azul; cartões grandes, em grade de 2 colunas, vistos quase de cima (leitura fácil)
   tl.cena.background = new THREE.Color(0x020408);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x05080d, 0.5));
   const k1 = new THREE.DirectionalLight(0xffffff, 1.2); k1.position.set(-2, 6, 3); tl.cena.add(k1);
-  const poca = new THREE.PointLight(0x6fa8ff, 9, 7, 1.6); poca.position.set(0, 2.6, -0.2); tl.cena.add(poca);
+  const poca = new THREE.PointLight(0x6fa8ff, 10, 8, 1.6); poca.position.set(0, 2.8, 0); tl.cena.add(poca);
   const mesa = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x0b1626, roughness: 0.85 }));
   mesa.rotation.x = -Math.PI / 2; tl.cena.add(mesa);
   const decs = [['DEC-002', 'filtro de entrada', 'amortecimento série · C_OUT 2 × 1.500 µF'], ['DEC-003', 'entrada de 600 V', 'sem partida externa · terminais REDCUBE'],
-    ['DEC-004', 'saída de 100 A', 'barras 20 × 3 · isoladores TI'], ['DEC-005', 'uma tampa de serviço', 'passagens roscadas · tampa cega'],
+    ['DEC-004', 'saída de 100 A', 'barras 20 × 3 · isoladores TI'], ['DEC-005', 'uma tampa de serviço', 'passagens roscadas · tampa cega fixa'],
     ['DEC-006', 'arquitetura', '2 × BCM4414 + 6 × DCM3623'], ['DEC-007', 'caminho térmico', 'abas laterais na placa fria'],
     ['DEC-008', 'proteções', 'fusível 5 A SPF · fio 1,5 mm² · R série']];
   const cartoes = decs.map(([id, tit, sub], k) => {
-    const tex = texturaTexto([{ texto: id, tam: 40, mono: true, cor: '#7fb5f2', y: 40 }, { texto: tit, tam: 66, peso: 500, y: 100 },
-      { texto: sub, tam: 34, cor: '#9cb3cf', y: 200 }, { texto: 'PROVISÓRIA', tam: 34, mono: true, cor: '#f5b301', y: 300 }], { w: 1024, h: 400, fundo: '#11213a', cor: '#ffffff', margem: 48 });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.5), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 }));
-    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x2a78d6, transparent: true, opacity: 0.8 })));
+    const tex = texturaTexto([{ texto: id, tam: 52, mono: true, cor: '#7fb5f2', y: 58 }, { texto: tit, tam: 88, peso: 700, y: 150 },
+      { texto: sub, tam: 44, cor: '#b8c8dc', y: 252 }, { texto: 'PROVISÓRIA', tam: 42, mono: true, cor: '#f5b301', y: 342 }],
+    { w: 1024, h: 410, fundo: '#11213a', cor: '#ffffff', margem: 52 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.6), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.62 }));
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x2a78d6, transparent: true, opacity: 0.85 })));
     m.rotation.x = -Math.PI / 2;
-    const col = k % 4, lin = Math.floor(k / 4);
-    m.userData.fim = { x: -1.55 + col * 1.4 + (lin ? 0.7 : 0), z: -0.55 + lin * 0.78, rz: (Math.random() - 0.5) * 0.12, y: 0.002 + k * 0.0005 };
+    const col = k % 2, lin = Math.floor(k / 2), so = k === decs.length - 1 && decs.length % 2 === 1;   // o último, sozinho, fica no meio
+    m.userData.fim = { x: so ? 0 : (col ? 0.8 : -0.8), z: -1.05 + lin * 0.7, rz: (Math.random() - 0.5) * 0.04, y: 0.002 + k * 0.0005 };
     tl.cena.add(m); return m;
   });
-  tl.alcas = [{ alvo: cartoes[3], rotulo: 'DEC-005 · uma abertura', de: -1, ate: -1, margem: 4, quando: () => cartoes[3].position.y < 0.05 }];
   tl.estado = (p, imediato) => {
     cartoes.forEach((m, k) => {
       const f = m.userData.fim;
       gsap.killTweensOf([m.position, m.rotation]);
       if (imediato) { m.position.set(f.x + (Math.random() - 0.5) * 2, 3 + k * 0.4, f.z - 1.5); m.rotation.set(-Math.PI / 2 + 0.6, 0, f.rz + 0.8); }
-      gsap.to(m.position, { x: f.x, y: f.y, z: f.z, duration: D(1.1), delay: imediato ? 0.25 + k * 0.16 : 0, ease: 'power3.out' });
-      gsap.to(m.rotation, { x: -Math.PI / 2, y: 0, z: f.rz, duration: D(1.1), delay: imediato ? 0.25 + k * 0.16 : 0, ease: 'power3.out' });
+      gsap.to(m.position, { x: f.x, y: f.y, z: f.z, duration: D(1.1), delay: imediato ? 0.25 + k * 0.14 : 0, ease: 'power3.out' });
+      gsap.to(m.rotation, { x: -Math.PI / 2, y: 0, z: f.rz, duration: D(1.1), delay: imediato ? 0.25 + k * 0.14 : 0, ease: 'power3.out' });
     });
-    irCam(tl, V(0, 6.2, 3.0), V(0, 0, -0.1), 0, true);
+    irCam(tl, V(0, 5.5, 0.75), V(0, 0, 0.02), 0, true);
   };
   tl.atualizar = () => olhar(tl);
   return tl;
