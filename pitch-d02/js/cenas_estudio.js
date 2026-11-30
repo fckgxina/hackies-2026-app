@@ -59,18 +59,19 @@ export function telaBCM() {
   });
   const faixa = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.05), materialParede);
   faixa.rotation.x = -Math.PI / 2; faixa.renderOrder = 8; tl.cena.add(faixa);
+  const faixa2 = faixa.clone(); tl.cena.add(faixa2);   // a isolação nos dois BCMs
   let g = null, hi = null, lo = null, hi2 = null, lo2 = null;
   const cx = { c1: new THREE.Vector3(), c2: new THREE.Vector3() };
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 });
-    g = await garrafaAberta(tl, renderer, ['bcm1']);
+    g = await garrafaAberta(tl, renderer, BCMS);
     const [a, b] = await Promise.all([pecaReal(['ROV-BCM-001', 'ROV-LUG-HI-1', 'ROV-LUG-LO-1'], { centrar: false }),
       pecaReal(['ROV-BCM-002'], { centrar: false })]);
     const caixa1 = a.caixa('ROV-BCM-001');
     caixa1.getCenter(cx.c1); b.caixa('ROV-BCM-002').getCenter(cx.c2);
     const pHi = a.caixa('ROV-LUG-HI').getCenter(new THREE.Vector3()), pLo = a.caixa('ROV-LUG-LO').getCenter(new THREE.Vector3());
     const topo = caixa1.max.y + 0.002, zc = cx.c1.z;
-    faixa.position.set(cx.c1.x, topo + 0.001, zc);
+    faixa.position.set(cx.c1.x, topo + 0.001, zc); faixa2.position.set(cx.c2.x, topo + 0.001, cx.c2.z);
     // poucas partículas grandes no lado HI (≈ 1,4 A); 16 vezes mais no lado LO (≈ 22 A)
     hi = correnteza(36, new THREE.Vector3(pHi.x - 0.04, topo, zc), new THREE.Vector3(pHi.x, topo, zc), 0.005, 0xffc04a, 0.003, 0.002);
     lo = correnteza(576, new THREE.Vector3(pLo.x, topo, zc), new THREE.Vector3(pLo.x + 0.04, topo, zc), 0.022, 0x7fb5f2, 0.0016, 0.002);
@@ -78,21 +79,22 @@ export function telaBCM() {
     for (const q of [hi2, lo2]) { q.position.z = cx.c2.z - zc; q.frustumCulled = false; }
     tl.cena.add(hi, lo, hi2, lo2);
   };
-  const est = { vel: 1, par2: 0, parede: 0 };
+  const est = { vel: 1, parede: 0 };
   tl.estado = (p, imediato) => {
     const d = imediato ? 0 : D(1.4);
-    g?.destacar(p >= 1 ? BCMS : ['bcm1']);
-    gsap.to(est, { par2: p >= 1 ? 1 : 0, parede: p === 0 ? 1.3 : p > 0 ? 0.3 : 0, duration: d, ease: 'saida' });
+    g?.destacar(BCMS);   // os dois BCMs acesos desde o início
+    gsap.to(est, { parede: p === 0 ? 1.3 : p > 0 ? 0.3 : 0, duration: d, ease: 'saida' });
     if (p === 2 && !imediato) { est.vel = 0; gsap.to(est, { vel: 1, duration: D(2.2), ease: 'power2.in' }); } else if (p !== 2) est.vel = 1;
-    const c = cx.c1, m = cx.c1.clone().lerp(cx.c2, 0.5);
-    if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
-    else if (p === 0) irCam(tl, c.clone().add(new THREE.Vector3(0.02, 0.15, 0.24)), c, 1.8, imediato);
-    else irCam(tl, m.clone().add(new THREE.Vector3(0.03, 0.17, 0.26)), m, 1.8, imediato);
+    // um movimento só: ao entrar, a câmera parte um pouco afastada e se aproxima devagar dos dois BCMs
+    if (p < 0) {
+      const m = cx.c1.clone().lerp(cx.c2, 0.5);
+      irCam(tl, m.clone().add(new THREE.Vector3(0.07, 0.27, 0.42)), m, 0, true);
+      irCam(tl, m.clone().add(new THREE.Vector3(0.03, 0.17, 0.26)), m, 6.5, false, 'sine.inOut');
+    }
   };
   tl.atualizar = (dt, t) => {
     const v = 0.42 * est.vel;
     hi?.userData.passo(dt, v); lo?.userData.passo(dt, v);
-    if (hi2) hi2.visible = lo2.visible = est.par2 > 0.01;
     materialParede.uniforms.uT.value = t; materialParede.uniforms.uF.value = est.parede;
     olhar(tl);
   };
@@ -191,8 +193,7 @@ export function telaCaminho() {
   tl.estado = (p, imediato) => {
     gsap.to(est, { ate: limites[p + 1] ?? 1, duration: imediato ? 0 : D(1.6), ease: 'mover' });
     if (p < 0) irCam(tl, V(-0.42, 0.24, 0.42), V(-0.05, 0, 0), 0, true);
-    else if (p === 0) irCam(tl, V(0.02, 0.36, 0.62), V(0.0, 0.0, 0), 1.6, imediato);
-    else irCam(tl, V(0.52, 0.18, 0.46), V(0.10, -0.01, 0), 1.6, imediato);
+    else if (p === 0) irCam(tl, V(0.3, 0.28, 0.6), V(0.05, -0.005, 0), 5.5, imediato, 'sine.inOut');
   };
   tl.atualizar = (dt, t) => {
     tuboMat.uniforms.uAte.value = est.ate; tuboMat.uniforms.uT.value = t;
@@ -381,7 +382,7 @@ export function telaPorDentro() {
     gsap.killTweensOf(est);
     gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 3.6 : 2.4), ease: 'none' });
     if (p < 0) irCam(tl, V(-0.35, 0.22, 0.62), V(0, 0, 0), 0, true);
-    else if (p === 0) irCam(tl, V(0.24, 0.45, 1.78), V(0.29, 0.0, 0), 2.0, imediato, 'power2.inOut');
+    else if (p === 0) irCam(tl, V(0.24, 0.45, 1.78), V(0.29, 0.0, 0), 3.4, imediato, 'sine.inOut');
     else irCam(tl, V(0.62, 0.06, 0.16), V(0.22, 0, 0), 2.4, imediato);
   };
   tl.atualizar = () => { abrir(est.e); olhar(tl); };

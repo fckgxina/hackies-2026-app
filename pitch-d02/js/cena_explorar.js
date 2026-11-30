@@ -98,8 +98,8 @@ export function telaExplorar() {
     const dir = de ? de.clone().normalize() : tl.camera.position.clone().sub(controles.target).normalize();
     const dist = THREE.MathUtils.clamp(tam * 1.5 + 0.08, controles.minDistance, controles.maxDistance);
     const pos = c.clone().add(dir.multiplyScalar(dist));
-    gsap.to(controles.target, { x: c.x, y: c.y, z: c.z, duration: D(1.2), ease: 'mover', overwrite: 'auto' });
-    gsap.to(tl.camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: D(1.2), ease: 'mover', overwrite: 'auto' });
+    gsap.to(controles.target, { x: c.x, y: c.y, z: c.z, duration: D(2.0), ease: 'sine.inOut', overwrite: 'auto' });
+    gsap.to(tl.camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: D(2.0), ease: 'sine.inOut', overwrite: 'auto' });
   };
   const mostrarGrupo = (grupo, de = null) => {
     if (!g) return;
@@ -165,8 +165,8 @@ export function telaExplorar() {
       tl.camera.lookAt(tl.alvo);
     } else {
       const a = VISTA_GERAL.alvo, q = VISTA_GERAL.pos;
-      gsap.to(controles.target, { x: a.x, y: a.y, z: a.z, duration: D(1.2), ease: 'mover' });
-      gsap.to(tl.camera.position, { x: q.x, y: q.y, z: q.z, duration: D(1.2), ease: 'mover' });
+      gsap.to(controles.target, { x: a.x, y: a.y, z: a.z, duration: D(2.0), ease: 'sine.inOut' });
+      gsap.to(tl.camera.position, { x: q.x, y: q.y, z: q.z, duration: D(2.0), ease: 'sine.inOut' });
     }
     if (g) { g.destacar(todas); mostrarInfo(null); }
   };

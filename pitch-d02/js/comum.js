@@ -13,10 +13,12 @@ export function novaTela(def) {
   const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.02, 2500);
   return { cena, camera, alvo: new THREE.Vector3(), desloc: 0.2, ...def };
 }
-export function irCam(tl, pos, alvo, dur, imediato, ease = 'mover') {
+// câmera mais lenta e suave (pedido do usuário): sem easing dado, o movimento dura 1,7× mais, com aceleração senoidal
+export function irCam(tl, pos, alvo, dur, imediato, ease = null) {
   if (imediato) { tl.camera.position.copy(pos); tl.alvo.copy(alvo); return; }
-  gsap.to(tl.camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: D(dur), ease, overwrite: 'auto' });
-  gsap.to(tl.alvo, { x: alvo.x, y: alvo.y, z: alvo.z, duration: D(dur), ease, overwrite: 'auto' });
+  const dd = D(ease ? dur : dur * 1.7), e = ease || 'sine.inOut';
+  gsap.to(tl.camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: dd, ease: e, overwrite: 'auto' });
+  gsap.to(tl.alvo, { x: alvo.x, y: alvo.y, z: alvo.z, duration: dd, ease: e, overwrite: 'auto' });
 }
 
 /** coluna de texto: título + itens que entram por passo. item = { p, html, tag, destaque } */
