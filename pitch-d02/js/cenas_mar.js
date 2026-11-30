@@ -39,7 +39,7 @@ export function telaAbertura() {
     html: `
       <div class="t claro" data-p="-1" data-d="500" style="left:5.5vw; top:14vh; max-width:44vw">
         <div class="tag" style="margin:0 0 22px">[ HackIES 2026 · Desafio D02 · BRS Robótica Submarina ]</div>
-        <div class="gigante" style="font-size:clamp(48px, 7.4vw, 150px); white-space:nowrap">600 V <span style="opacity:.55">→</span> 15 V.</div>
+        <div class="gigante" style="font-size:clamp(40px, 5.9vw, 120px); white-space:nowrap">600 V <span style="opacity:.55">→</span> 15 V.</div>
         <div class="medio" style="margin-top:24px; opacity:.94">uma garrafa de alimentação para ROVs.</div>
       </div>
       <div class="t claro" data-p="0" data-d="2400" style="left:5.5vw; bottom:11vh; max-width:44vw">

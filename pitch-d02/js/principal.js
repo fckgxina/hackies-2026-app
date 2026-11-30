@@ -1,10 +1,13 @@
-/* Monta as 13 telas do roteiro (latex/roteiro-pitch/) e começa. */
+/* Monta as telas do roteiro (latex/roteiro-pitch/) e começa. A 13 (explore a garrafa) é livre: o mouse gira e escolhe peças. */
 import { criarMotor } from './motor.js';
 import { telaAbertura, telaOQueFalta, telaPerguntas } from './cenas_mar.js';
 import { telaDesafio, telaDoisEstagios, telaDCM } from './cenas_logica.js';
+import { telaExplorar } from './cena_explorar.js';
 import { telaBCM, telaBarramento, telaCaminho, telaCalor, telaCustos, telaPorDentro, telaDecisoes } from './cenas_estudio.js';
 
 const $ = (s) => document.querySelector(s);
+// as texturas de texto do 3D são desenhadas ao montar as telas: espera as fontes (senão saem na fonte reserva)
+try { await Promise.all(['400 48px "Archivo Variable"', '700 48px "Archivo Variable"', '400 48px "Geist Mono"'].map((f) => document.fonts.load(f))); } catch (e) { /* segue com a reserva */ }
 const carga = $('#carga');
 const motor = criarMotor({
   canvas: $('#gl'), camada: $('#camada'), svgAlcas: $('#alcas'), hud: $('#hud'), notas: $('#notas'),
@@ -14,7 +17,7 @@ const motor = criarMotor({
   },
 });
 [telaAbertura, telaDesafio, telaDoisEstagios, telaBCM, telaBarramento, telaDCM, telaCaminho, telaCalor, telaCustos,
-  telaPorDentro, telaDecisoes, telaOQueFalta, telaPerguntas].forEach((f) => motor.registrar(f()));
+  telaPorDentro, telaDecisoes, telaOQueFalta, telaExplorar, telaPerguntas].forEach((f) => motor.registrar(f()));
 
 try {
   await motor.preparar();

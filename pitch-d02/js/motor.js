@@ -19,7 +19,7 @@ export function texturaTexto(linhas, { w = 1024, h = 512, fundo = null, cor = '#
   if (fundo) { g.fillStyle = fundo; g.fillRect(0, 0, w, h); }
   let y = margem;
   for (const l of linhas) {
-    const tam = l.tam || 48, peso = l.peso || 400, fam = l.mono ? '"Geist Mono", monospace' : '"Inter Tight", sans-serif';
+    const tam = l.tam || 48, peso = l.peso || 400, fam = l.mono ? '"Geist Mono", monospace' : '"Archivo Variable", "Archivo", sans-serif';
     g.font = `${peso} ${tam}px ${fam}`;
     g.fillStyle = l.cor || cor; g.textAlign = l.alinhar || alinhar; g.textBaseline = 'top';
     if (l.espaco) g.letterSpacing = l.espaco;
@@ -236,11 +236,13 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
   }
   function avancar() {
     const tl = telas[atual];
+    if (!tl) return;   // clique durante o carregamento
     if (passo < (tl.passos || 0) - 1) { passo++; tl.estado?.(passo, false); aplicarTexto(tl, passo, false); atualizarNotas(); }
     else mostrar(atual + 1);
   }
   function voltar() {
     const tl = telas[atual];
+    if (!tl) return;
     if (passo > -1) { passo--; tl.estado?.(passo, false); aplicarTexto(tl, passo, false); atualizarNotas(); }
     else if (atual > 0) mostrar(atual - 1);
   }
@@ -265,6 +267,7 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
   });
   // clique: metade esquerda da tela volta, metade direita avança (o botão direito do mouse também volta)
   window.addEventListener('pointerdown', (ev) => {
+    if (telas[atual]?.interativa) return;   // tela interativa: o mouse gira e escolhe peças; navega-se pelo teclado
     if (ev.button === 2) { voltar(); return; }
     if (ev.button !== 0) return;
     if (ev.clientX < window.innerWidth / 2) voltar(); else avancar();

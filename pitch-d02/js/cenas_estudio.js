@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { texturaTexto, GLSL_RUIDO, REDUZIR } from './motor.js';
 import { novaTela, irCam, olhar, V, D, coluna, fundoEstudio } from './comum.js';
-import { instanciaGarrafa, garrafaCompartilhada, ambienteEstudio, CAMINHO, pecaReal, caixaMundo } from './garrafa.js';
+import { instanciaGarrafa, garrafaCompartilhada, ambienteEstudio, CAMINHO, pecaReal, garrafaAberta, VISTA_GERAL, BCMS, DCMS } from './garrafa.js';
 
 const { gsap } = window;
 
-// ============================================================ 4. BCM: o módulo real, a relação fixa e a isolação
+// ============================================================ 4. BCM: a garrafa inteira, com o BCM aceso
 // partículas que andam em linha reta (de `de` até `ate`), com espalhamento lateral; densidade = corrente
-function correnteza(n, de, ate, larg, cor, tam) {
+function correnteza(n, de, ate, larg, cor, tam, alt = 0.05) {
   const pos = new Float32Array(n * 3), u = new Float32Array(n), off = new Float32Array(n * 2);
-  for (let k = 0; k < n; k++) { u[k] = Math.random(); off[k * 2] = (Math.random() - 0.5) * larg; off[k * 2 + 1] = Math.random() * 0.05; }
+  for (let k = 0; k < n; k++) { u[k] = Math.random(); off[k * 2] = (Math.random() - 0.5) * larg; off[k * 2 + 1] = Math.random() * alt; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: tam, color: cor, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
   pts.frustumCulled = false;
@@ -43,16 +43,10 @@ export function telaBCM() {
     ]),
   });
   fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.35);
-  tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.8));
-  const k1 = new THREE.DirectionalLight(0xffffff, 2.0); k1.position.set(0.5, 3, 4); tl.cena.add(k1);
-  const luzA = new THREE.PointLight(0xffb84a, 14, 7); luzA.position.set(-2.4, 1.2, 1.6); tl.cena.add(luzA);   // lado HI (âmbar)
-  const luzB = new THREE.PointLight(0x7fb5f2, 14, 7); luzB.position.set(2.8, 1.2, 1.6); tl.cena.add(luzB);    // lado LO (azul)
-  // o BCM real em escala 25:1, com a face gravada para a câmera; o 2º BCM fica na posição real, ao lado
-  const S = 25;
-  const raiz = new THREE.Group(); raiz.position.set(0.25, 0.05, 0); raiz.rotation.x = Math.PI / 2 - 0.55; tl.cena.add(raiz);
-  const m1 = new THREE.Group(), m2 = new THREE.Group(); raiz.add(m1, m2);
-  const cx = {};
-  // isolação: faixa de luz deitada sobre a face do módulo, entre o lado HI e o lado LO
+  tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
+  const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(0.5, 3, 4); tl.cena.add(k1);
+  const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.2); k2.position.set(-2, 2, -3); tl.cena.add(k2);
+  // isolação: faixa de luz deitada sobre o BCM, entre o lado HI e o lado LO
   const materialParede = new THREE.ShaderMaterial({
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
     uniforms: { uT: { value: 0 }, uF: { value: 0 } },
@@ -63,59 +57,49 @@ export function telaBCM() {
         float a = (.25 + .75 * pow(l, 8.)) * bord * uF * smoothstep(0., .08, vUv.y) * smoothstep(1., .92, vUv.y);
         gl_FragColor = vec4(vec3(.75, .88, 1.) * a * 2.4, a); }`,
   });
-  const faixa = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 1.2), materialParede);
-  faixa.rotation.x = -Math.PI / 2; faixa.renderOrder = 8; raiz.add(faixa);
-  let hi = null, lo = null, hi2 = null, lo2 = null;
+  const faixa = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.05), materialParede);
+  faixa.rotation.x = -Math.PI / 2; faixa.renderOrder = 8; tl.cena.add(faixa);
+  let g = null, hi = null, lo = null, hi2 = null, lo2 = null;
+  const cx = { c1: new THREE.Vector3(), c2: new THREE.Vector3() };
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 });
+    g = await garrafaAberta(tl, renderer, ['bcm1']);
     const [a, b] = await Promise.all([pecaReal(['ROV-BCM-001', 'ROV-LUG-HI-1', 'ROV-LUG-LO-1'], { centrar: false }),
-      pecaReal(['ROV-BCM-002', 'ROV-LUG-HI-2', 'ROV-LUG-LO-2'], { centrar: false })]);
-    const c = a.caixa('ROV-BCM-001').getCenter(new THREE.Vector3());
-    const g1 = a.criar(), g2 = b.criar();
-    g1.position.copy(c).negate(); g2.position.copy(c).negate();
-    m1.add(g1); m2.add(g2); m1.scale.setScalar(S); m2.scale.setScalar(S);
-    cx.g1 = g1; cx.g2 = g2; cx.hi = a.caixa('ROV-LUG-HI'); cx.lo = a.caixa('ROV-LUG-LO'); cx.bcm2 = b.caixa('ROV-BCM-002');
-    // pontos (no referencial da raiz) para as correntezas: entram pelo terminal HI, saem pelo LO
-    const loc = (v) => v.clone().sub(c).multiplyScalar(S);
-    const pHi = loc(cx.hi.getCenter(new THREE.Vector3())), pLo = loc(cx.lo.getCenter(new THREE.Vector3()));
-    const topo = loc(new THREE.Vector3(0, a.caixa('ROV-BCM-001').max.y, 0)).y + 0.04;
-    const zc = loc(a.caixa('ROV-BCM-001').getCenter(new THREE.Vector3())).z;
-    faixa.position.set(0, topo + 0.02, zc);
+      pecaReal(['ROV-BCM-002'], { centrar: false })]);
+    const caixa1 = a.caixa('ROV-BCM-001');
+    caixa1.getCenter(cx.c1); b.caixa('ROV-BCM-002').getCenter(cx.c2);
+    const pHi = a.caixa('ROV-LUG-HI').getCenter(new THREE.Vector3()), pLo = a.caixa('ROV-LUG-LO').getCenter(new THREE.Vector3());
+    const topo = caixa1.max.y + 0.002, zc = cx.c1.z;
+    faixa.position.set(cx.c1.x, topo + 0.001, zc);
     // poucas partículas grandes no lado HI (≈ 1,4 A); 16 vezes mais no lado LO (≈ 22 A)
-    hi = correnteza(36, new THREE.Vector3(pHi.x - 1.1, topo, zc), new THREE.Vector3(pHi.x, topo, zc), 0.12, 0xffc04a, 0.075);
-    lo = correnteza(576, new THREE.Vector3(pLo.x, topo, zc), new THREE.Vector3(pLo.x + 1.1, topo, zc), 0.55, 0x7fb5f2, 0.04);
+    hi = correnteza(36, new THREE.Vector3(pHi.x - 0.04, topo, zc), new THREE.Vector3(pHi.x, topo, zc), 0.005, 0xffc04a, 0.003, 0.002);
+    lo = correnteza(576, new THREE.Vector3(pLo.x, topo, zc), new THREE.Vector3(pLo.x + 0.04, topo, zc), 0.022, 0x7fb5f2, 0.0016, 0.002);
     hi2 = new THREE.Points(hi.geometry, hi.material); lo2 = new THREE.Points(lo.geometry, lo.material);
-    const dz = loc(cx.bcm2.getCenter(new THREE.Vector3())).z - zc;
-    for (const q of [hi2, lo2]) { q.position.z = dz; q.frustumCulled = false; }
-    raiz.add(hi, lo, hi2, lo2);
+    for (const q of [hi2, lo2]) { q.position.z = cx.c2.z - zc; q.frustumCulled = false; }
+    tl.cena.add(hi, lo, hi2, lo2);
   };
-  tl.alcas = [
-    { alvo: () => cx.g1 && caixaMundo(cx.g1, cx.hi), rotulo: 'HI · 600 V · ≈ 1,4 A', de: -1, ate: -1, margem: 6 },
-    { alvo: () => cx.g1 && caixaMundo(cx.g1, cx.lo), rotulo: 'LO · 37,5 V · ≈ 22 A', de: -1, ate: -1, margem: 6 },
-    { alvo: faixa, rotulo: 'isolação · 4.300 V', de: 0, ate: 0, margem: 4 },
-    { alvo: () => cx.g2 && caixaMundo(cx.g2, cx.bcm2), rotulo: '2º BCM · em paralelo', de: 1, ate: 1, margem: 6 }];
   const est = { vel: 1, par2: 0, parede: 0 };
   tl.estado = (p, imediato) => {
     const d = imediato ? 0 : D(1.4);
+    g?.destacar(p >= 1 ? BCMS : ['bcm1']);
     gsap.to(est, { par2: p >= 1 ? 1 : 0, parede: p === 0 ? 1.3 : p > 0 ? 0.3 : 0, duration: d, ease: 'saida' });
     if (p === 2 && !imediato) { est.vel = 0; gsap.to(est, { vel: 1, duration: D(2.2), ease: 'power2.in' }); } else if (p !== 2) est.vel = 1;
-    if (p <= 0) irCam(tl, V(0.3, 0.75, 8.2), V(0.25, 0.1, 0), p < 0 ? 0 : 1.2, p < 0 || imediato);
-    else irCam(tl, V(0.4, 0.9, 10.2), V(0.25, -0.35, -0.3), 1.8, imediato);
+    const c = cx.c1, m = cx.c1.clone().lerp(cx.c2, 0.5);
+    if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
+    else if (p === 0) irCam(tl, c.clone().add(new THREE.Vector3(0.02, 0.15, 0.24)), c, 1.8, imediato);
+    else irCam(tl, m.clone().add(new THREE.Vector3(0.03, 0.17, 0.26)), m, 1.8, imediato);
   };
   tl.atualizar = (dt, t) => {
     const v = 0.42 * est.vel;
     hi?.userData.passo(dt, v); lo?.userData.passo(dt, v);
-    m2.visible = est.par2 > 0.01;
-    if (hi2) hi2.visible = lo2.visible = m2.visible;
-    m2.scale.setScalar(S * Math.max(est.par2, 0.001));
+    if (hi2) hi2.visible = lo2.visible = est.par2 > 0.01;
     materialParede.uniforms.uT.value = t; materialParede.uniforms.uF.value = est.parede;
-    raiz.rotation.y = Math.sin(t * 0.3) * 0.08;
     olhar(tl);
   };
   return tl;
 }
 
-// ============================================================ 5. barramento de 37,5 V (barras de cobre reais)
+// ============================================================ 5. barramento de 37,5 V: a garrafa inteira, com as barras acesas
 export function telaBarramento() {
   const medidor = `<svg class="medidor" viewBox="0 0 320 66" aria-label="capacitância no barramento: 364 de 470 microfarads">
       <rect class="fundo" x="0" y="20" width="300" height="14" rx="3"/>
@@ -126,49 +110,39 @@ export function telaBarramento() {
     </svg>`;
   const tl = novaTela({
     tema: 'escuro', nome: 'Barramento', tempo: '0:20', passos: 1,
-    notas: '<i>Entre os dois estágios fica um barramento de 37,5 volts e 44 ampères: as duas barras de cobre que vocês veem, alimentadas pelos terminais de saída dos BCMs. (clique) O fabricante limita a capacitância nesse ponto a 470 microfarads para os dois BCMs. Por isso projetamos um filtro com amortecimento em série para cada DCM, que fica em 364 microfarads.</i>',
+    notas: '<i>Entre os dois estágios fica um barramento de 37,5 volts e 44 ampères: as duas barras de cobre acesas na garrafa, alimentadas pelos terminais de saída dos BCMs. (clique) O fabricante limita a capacitância nesse ponto a 470 microfarads para os dois BCMs. Por isso projetamos um filtro com amortecimento em série para cada DCM, que fica em 364 microfarads.</i>',
     html: coluna('o barramento de 37,5 V.', [
       { html: 'liga os 2 BCMs aos 6 DCMs: <b>44 A</b> em duas barras de cobre.', tag: 'cálculo · barras e capacitor do modelo 3D' },
       { p: 0, html: `o fabricante limita a capacitância aqui a <b>470 µF</b>. usamos <b>≈ 364 µF</b>, com amortecimento série em cada DCM.${medidor}`, tag: 'datasheet do BCM · cálculo · nominal de 518 µF a confirmar com a Vicor', destaque: true },
     ]),
   });
   fundoEstudio(tl.cena, 0x0b1424, 0x020305, 0x2a78d6, 0.3);
-  tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.8));
+  tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
   const k1 = new THREE.DirectionalLight(0xffffff, 2.0); k1.position.set(-1, 4, 3); tl.cena.add(k1);
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.2); k2.position.set(2, 2, -3); tl.cena.add(k2);
-  const luz = new THREE.PointLight(0x6fb0ff, 6, 3); luz.position.set(0, 0.7, 0.3); tl.cena.add(luz);
-  // as peças reais: saída (LO) dos 2 BCMs, terminais e cabos, as duas barras de cobre e o bloco do capacitor.
-  // Vista de cima e de frente: as barras atravessam a tela; os BCMs ficam atrás, o capacitor na frente.
-  const S = 16;
-  const raiz = new THREE.Group(); raiz.rotation.y = -Math.PI / 2; tl.cena.add(raiz);
   const fluxos = [];
-  let g = null, p = null;
+  const alvo = new THREE.Vector3();
+  let g = null;
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 0.9 });
-    p = await pecaReal(['ROV-BCM-00', 'ROV-LUG-LO', 'ROV-CBL-LO', 'ROV-BUS', 'ROV-CBUS'], { centrar: false });
-    const c = p.caixa('ROV-BUS').getCenter(new THREE.Vector3());
-    g = p.criar(); g.position.copy(c).negate();
-    const esc = new THREE.Group(); esc.scale.setScalar(S); esc.add(g); raiz.add(esc);
-    raiz.updateMatrixWorld(true);
-    const W = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(g.matrixWorld);
+    g = await garrafaAberta(tl, renderer, ['bus']);
+    const p = await pecaReal(['ROV-LUG-LO', 'ROV-BUS'], { centrar: false });
+    p.caixa('ROV-BUS').getCenter(alvo);
     // correnteza ao longo de cada barra e dos terminais LO até a barra
     for (const nome of ['ROV-BUS-001', 'ROV-BUS-002']) {
-      const b = p.caixa(nome), xm = (b.min.x + b.max.x) / 2, yt = b.max.y + 0.0015;
-      const f = correnteza(240, W(xm, yt, b.max.z), W(xm, yt, b.min.z), 0.03, 0x6fb0ff, 0.024);
+      const b = p.caixa(nome), xm = (b.min.x + b.max.x) / 2, yt = b.max.y + 0.0008;
+      const f = correnteza(240, new THREE.Vector3(xm, yt, b.max.z), new THREE.Vector3(xm, yt, b.min.z), 0.0018, 0x6fb0ff, 0.0015, 0.0015);
       tl.cena.add(f); fluxos.push(f);
     }
     for (const nome of ['ROV-LUG-LO-1N', 'ROV-LUG-LO-1P', 'ROV-LUG-LO-2N', 'ROV-LUG-LO-2P']) {
       const b = p.caixa(nome), cz = (b.min.z + b.max.z) / 2, bar = p.caixa(nome.endsWith('N') ? 'ROV-BUS-001' : 'ROV-BUS-002');
-      const f = correnteza(50, W(b.max.x, b.max.y, cz), W((bar.min.x + bar.max.x) / 2, bar.max.y, cz), 0.02, 0x9cc6ff, 0.024);
+      const f = correnteza(50, new THREE.Vector3(b.max.x, b.max.y, cz), new THREE.Vector3((bar.min.x + bar.max.x) / 2, bar.max.y, cz), 0.0012, 0x9cc6ff, 0.0015, 0.0012);
       tl.cena.add(f); fluxos.push(f);
     }
   };
-  tl.alcas = [
-    { alvo: () => g && caixaMundo(g, p.caixa('ROV-BUS')), rotulo: 'barramento · 37,5 V · 44 A', de: -1, ate: -1, margem: 8 },
-    { alvo: () => g && caixaMundo(g, p.caixa('ROV-CBUS')), rotulo: 'capacitor do barramento', de: 0, margem: 6 }];
   tl.estado = (pp, imediato) => {
-    if (pp < 0) irCam(tl, V(0.3, 3.05, 1.15), V(0.02, 0, -0.42), 0, true);
-    else irCam(tl, V(0.45, 2.9, 1.3), V(0.1, 0, -0.32), 1.6, imediato);
+    if (pp < 0) irCam(tl, alvo.clone().add(new THREE.Vector3(0.07, 0.17, 0.27)), alvo.clone().add(new THREE.Vector3(-0.03, 0, 0)), 0, true);
+    else irCam(tl, alvo.clone().add(new THREE.Vector3(0.045, 0.1, 0.15)), alvo, 1.8, imediato);
   };
   tl.atualizar = (dt) => {
     for (const f of fluxos) f.userData.passo(dt, 0.32);
@@ -291,65 +265,68 @@ export function telaCalor() {
   return tl;
 }
 
-// ============================================================ 9. custos
+// ============================================================ 9. custos: só os módulos (BCM e DCM) e a queda de preço em quantidade
 export function telaCustos() {
+  // preço de tabela do BCM por quantidade (site da Vicor, 30/11/2026); eixo de US$ 700 a 1.150, com a escala escrita
+  const yP = (v) => (120 - (v - 700) * (100 / 450)).toFixed(1);
+  const pts = [[60, 1128.73], [130, 896.78], [200, 818.33], [290, 767.54]];
+  const grafico = `<svg class="grafico-reta" viewBox="0 0 320 150" aria-label="preço do BCM por quantidade: 1.128,73 dólares em 1 unidade, 896,78 em 10, 818,33 em 25 e 767,54 em 100">
+      <line class="eixo" x1="40" y1="120" x2="310" y2="120"/><line class="eixo" x1="40" y1="12" x2="40" y2="120"/>
+      <path class="reta" d="M${pts.map(([x, v]) => `${x} ${yP(v)}`).join(' L')}"/>
+      ${pts.map(([x, v]) => `<circle cx="${x}" cy="${yP(v)}" r="4"/>`).join('')}
+      <text x="0" y="24">1.150</text><text x="0" y="124">700</text>
+      <text x="66" y="18">1.128,73</text><text x="240" y="92">767,54</text>
+      <text x="52" y="138">1 un.</text><text x="122" y="138">10</text><text x="192" y="138">25</text><text x="268" y="138">100 un.</text>
+    </svg>`;
   const tl = novaTela({
-    tema: 'claro', nome: 'Custos', tempo: '0:25', passos: 2,
-    notas: '<i>Uma garrafa custa entre 7 e 10 mil dólares, sem impostos de importação. (clique) Mais de 80 % disso são os módulos Vicor: é o preço de usar módulos comerciais, e em troca ganhamos rendimento, isolação e paralelismo garantidos pelo fabricante. (clique) Em quantidade o preço cai: o DCM fica 7 % mais barato a partir de 25 unidades; o BCM sai por cotação direta com a Vicor.</i> Preços de 30/11/2026 (DigiKey e loja Blue Robotics); SubConn e usinagem são estimativas.',
-    html: coluna('quanto custa.', [
-      { html: '<b>≈ US$ 7.250–9.750</b> por garrafa, sem frete nem impostos.', tag: 'DigiKey e Blue Robotics · 30/11/2026 · conectores e usinagem estimados' },
-      { p: 0, html: 'os módulos Vicor são <b>≈ 82 %</b> do custo publicado.', tag: '2 × BCM US$ 1.599 · 6 × DCM US$ 358–386', destaque: true },
-      { p: 1, html: 'em quantidade o preço cai: DCM <b><span id="preco-dcm">US$ 386</span></b> <span class="mono" id="preco-qtd" style="opacity:.7">1 unidade</span>', tag: '−7,3 % em 25 un. · BCM só por cotação' },
+    tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 2,
+    notas: '<i>O que faz a garrafa funcionar são os módulos Vicor: dois BCMs e seis DCMs. (clique) Pela tabela da Vicor, o BCM custa 1.129 dólares na unidade e cai para 768 a partir de 100 unidades: um terço a menos. (clique) O DCM a Vicor vende a partir de 25 unidades, por 273 dólares, e por 256 a partir de 100. Ou seja: em produção, o custo dos módulos cai.</i> Preços de tabela (MSRP) do site da Vicor em 30/11/2026, sem frete nem impostos; distribuidores cobram mais em compras pequenas.',
+    html: coluna('quanto custam os módulos.', [
+      { html: 'o que faz a garrafa funcionar: <b>2 BCM</b> e <b>6 DCM</b> da Vicor.', tag: 'DEC-006' },
+      { p: 0, html: `BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafico}`, tag: 'tabela da Vicor · 30/11/2026', destaque: true },
+      { p: 1, html: 'DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (−6 %).', tag: 'tabela da Vicor · 30/11/2026' },
     ]),
   });
-  tl.cena.background = new THREE.Color(0xf1efea);
-  tl.cena.add(new THREE.HemisphereLight(0xffffff, 0xb8b2a6, 1.6));
-  const k1 = new THREE.DirectionalLight(0xffffff, 1.8); k1.position.set(-2, 5, 4); tl.cena.add(k1);
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0xece9e2, roughness: 1 }));
-  chao.rotation.x = -Math.PI / 2; tl.cena.add(chao);
-  const grupos = [['módulos Vicor', 5346, 5516, 0x18181b], ['conectores SubConn', 847, 2100, 0x2a78d6], ['usinagem', 300, 1200, 0x52525b],
-    ['garrafa Blue Robotics', 462, 462, 0xeb6834], ['eletrônica', 298, 466, 0x1f7a3a]];
-  const esc = 1 / 2300;
-  const barras = grupos.map(([nome, mn, mx, cor], k) => {
-    const g = new THREE.Group(); g.position.set(-1.9 + k * 1.2, 0, 0);
-    const solido = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.9), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.5 }));
-    solido.scale.y = mn * esc; solido.position.y = mn * esc / 2;
-    const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.9), new THREE.MeshStandardMaterial({ color: cor, transparent: true, opacity: 0.28, roughness: 0.5, depthWrite: false }));
-    faixa.scale.y = Math.max((mx - mn) * esc, 0.001); faixa.position.y = mn * esc + (mx - mn) * esc / 2;
-    const rot = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.36), new THREE.MeshBasicMaterial({
-      map: texturaTexto([{ texto: nome, tam: 46, y: 20 }, { texto: mn === mx ? `US$ ${mn}` : `US$ ${mn}–${mx}`, tam: 40, mono: true, cor: '#52525b' }], { w: 768, h: 256, margem: 16 }),
-      transparent: true }));
-    rot.position.set(0, k % 2 ? 0.62 : 0.2, 0.62);
-    g.add(solido, faixa, rot); g.userData = { solido, faixa, alt: mx * esc };
-    g.scale.y = 0.001;
-    tl.cena.add(g); return g;
-  });
-  tl.alcas = [{ alvo: barras[0], rotulo: '≈ 82 % do custo', de: 0, margem: 8 }];
-  const preco = { v: 386.35, q: 1 };
-  let anim = null;
-  tl.estado = (p, imediato) => {
-    barras.forEach((b, k) => gsap.to(b.scale, { y: 1, duration: imediato ? 0 : D(1.2), delay: imediato ? 0 : 0.25 + k * 0.08, ease: 'saida' }));
-    anim?.kill();
-    if (p >= 1) {
-      preco.v = 386.35; preco.q = 1;
-      anim = gsap.to(preco, { v: 357.99, q: 25, duration: imediato ? 0 : D(2.4), ease: 'power2.inOut',
-        onUpdate: () => {
-          const el = tl.dom.querySelector('#preco-dcm'), q = tl.dom.querySelector('#preco-qtd');
-          if (el) el.textContent = `US$ ${preco.v.toFixed(2).replace('.', ',')}`;
-          if (q) q.textContent = `${Math.round(preco.q)} unidade${Math.round(preco.q) > 1 ? 's' : ''}`;
-        } });
-    }
-    irCam(tl, V(0, 2.6, 9.2), V(0, 1.15, 0), 0, true);
+  fundoEstudio(tl.cena, 0x0d1726, 0x020306, 0x2a78d6, 0.3);
+  tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
+  const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(1, 3, 4); tl.cena.add(k1);
+  const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(-2, 2.5, -3); tl.cena.add(k2);
+  // a garrafa inteira aberta: os módulos acesos, o resto em raio-x
+  let g = null;
+  const rot = (linhas) => {
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.05625), new THREE.MeshBasicMaterial({
+      map: texturaTexto(linhas, { w: 1600, h: 300, margem: 24, cor: '#ffffff' }), transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+    r.renderOrder = 9; tl.cena.add(r); return r;
   };
-  tl.entrar = () => barras.forEach((b) => { b.scale.y = 0.001; });
-  tl.atualizar = () => olhar(tl);
+  const precoBcm = rot([{ texto: '2 × BCM · US$ 1.129 → 768 / un.', tam: 76, peso: 400, alinhar: 'center', y: 18, cor: '#f5b301' },
+    { texto: '1 un. → 100 un.', tam: 54, mono: true, alinhar: 'center', cor: '#9cb3cf' }]);
+  const precoDcm = rot([{ texto: '6 × DCM · US$ 273 → 256 / un.', tam: 76, peso: 400, alinhar: 'center', y: 18, cor: '#f5b301' },
+    { texto: '25 un. → 100 un.', tam: 54, mono: true, alinhar: 'center', cor: '#9cb3cf' }]);
+  tl.montar = async (renderer) => {
+    tl.cena.environment = ambienteEstudio(renderer, { intensidade: 0.9 });
+    g = await garrafaAberta(tl, renderer, [...BCMS, ...DCMS]);
+    g.raiz.updateMatrixWorld(true);
+    const b = g.caixaCat(BCMS), d = g.caixaCat(DCMS);
+    precoBcm.position.set((b.min.x + b.max.x) / 2, b.max.y + 0.045, (b.min.z + b.max.z) / 2);
+    precoDcm.position.set((d.min.x + d.max.x) / 2, d.min.y - 0.05, (d.min.z + d.max.z) / 2 + 0.03);
+  };
+  tl.estado = (p, imediato) => {
+    g?.destacar(p < 0 ? [...BCMS, ...DCMS] : p === 0 ? BCMS : DCMS);
+    gsap.to(precoBcm.material, { opacity: p >= 0 ? 1 : 0, duration: imediato ? 0 : D(0.8) });
+    gsap.to(precoDcm.material, { opacity: p >= 1 ? 1 : 0, duration: imediato ? 0 : D(0.8) });
+    irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
+  };
+  tl.atualizar = () => {
+    precoBcm.quaternion.copy(tl.camera.quaternion); precoDcm.quaternion.copy(tl.camera.quaternion);
+    olhar(tl);
+  };
   return tl;
 }
 
 // ============================================================ 10. por dentro da garrafa
 export function telaPorDentro() {
   const tl = novaTela({
-    tema: 'claro', nome: 'Por dentro', tempo: '0:25', passos: 2,
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2,
     notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) Ela abre por uma única tampa de serviço, que concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
     html: coluna('por dentro da garrafa.', [
       { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },
@@ -357,10 +334,10 @@ export function telaPorDentro() {
       { p: 1, html: '<b>uma tampa de serviço</b>: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
     ]),
   });
-  tl.cena.background = new THREE.Color(0xe9e7e2);
-  tl.cena.add(new THREE.HemisphereLight(0xffffff, 0x9a958c, 1.2));
-  const k1 = new THREE.DirectionalLight(0xffffff, 2.0); k1.position.set(-1.5, 2.5, 2); tl.cena.add(k1);
-  const k2 = new THREE.DirectionalLight(0xdfe8ff, 1.0); k2.position.set(2, 1, -1.5); tl.cena.add(k2);
+  fundoEstudio(tl.cena, 0x0f3346, 0x02090d, 0x6fc3ff, 0.32);
+  tl.cena.add(new THREE.HemisphereLight(0xcfe8ff, 0x0a1218, 1.0));
+  const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(-1.5, 2.5, 2); tl.cena.add(k1);
+  const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(2, 1, -1.5); tl.cena.add(k2);
   let g = null;
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1.1 });
@@ -386,7 +363,7 @@ export function telaPorDentro() {
 // ============================================================ 11. decisões e o que já foi verificado
 export function telaDecisoes() {
   const tl = novaTela({
-    tema: 'claro', nome: 'Decisões', tempo: '0:25', passos: 1,
+    tema: 'escuro', nome: 'Decisões', tempo: '0:25', passos: 1,
     notas: '<i>Registramos cada decisão com as alternativas e a justificativa. (clique) O que já está verificado é por cálculo e por modelo: as tensões dos dois estágios se encaixam em toda a faixa de entrada, o filtro de cada DCM atende o critério de estabilidade do fabricante, e tudo cabe na garrafa.</i>',
     html: coluna('cada escolha, registrada.', [
       { html: 'sete decisões com alternativas, critérios, fontes e justificativa.', tag: 'DEC-002 a DEC-008 · provisórias' },
@@ -395,19 +372,22 @@ export function telaDecisoes() {
       { p: 0, d: 400, html: '<b>0 interferências</b> no modelo 3D.', tag: 'modelo 3D' },
     ]),
   });
-  tl.cena.background = new THREE.Color(0xd9d4ca);
-  tl.cena.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.5));
-  const k1 = new THREE.DirectionalLight(0xfff6ea, 2.2); k1.position.set(-2, 6, 3); tl.cena.add(k1);
-  const mesa = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xcfc8bb, roughness: 0.95 }));
+  // mesa escura com uma poça de luz azul no centro; cartões azul-marinho com texto claro
+  tl.cena.background = new THREE.Color(0x020408);
+  tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x05080d, 0.5));
+  const k1 = new THREE.DirectionalLight(0xffffff, 1.2); k1.position.set(-2, 6, 3); tl.cena.add(k1);
+  const poca = new THREE.PointLight(0x6fa8ff, 9, 7, 1.6); poca.position.set(0, 2.6, -0.2); tl.cena.add(poca);
+  const mesa = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x0b1626, roughness: 0.85 }));
   mesa.rotation.x = -Math.PI / 2; tl.cena.add(mesa);
   const decs = [['DEC-002', 'filtro de entrada', 'amortecimento série · C_OUT 2 × 1.500 µF'], ['DEC-003', 'entrada de 600 V', 'sem partida externa · terminais REDCUBE'],
     ['DEC-004', 'saída de 100 A', 'barras 20 × 3 · isoladores TI'], ['DEC-005', 'uma tampa de serviço', 'passagens roscadas · tampa cega'],
     ['DEC-006', 'arquitetura', '2 × BCM4414 + 6 × DCM3623'], ['DEC-007', 'caminho térmico', 'abas laterais na placa fria'],
     ['DEC-008', 'proteções', 'fusível 5 A SPF · fio 1,5 mm² · R série']];
   const cartoes = decs.map(([id, tit, sub], k) => {
-    const tex = texturaTexto([{ texto: id, tam: 40, mono: true, cor: '#2a78d6', y: 40 }, { texto: tit, tam: 66, peso: 500, y: 100 },
-      { texto: sub, tam: 34, cor: '#52525b', y: 200 }, { texto: 'PROVISÓRIA', tam: 34, mono: true, cor: '#b42323', y: 300 }], { w: 1024, h: 400, fundo: '#fbfaf7', margem: 48 });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.5), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    const tex = texturaTexto([{ texto: id, tam: 40, mono: true, cor: '#7fb5f2', y: 40 }, { texto: tit, tam: 66, peso: 500, y: 100 },
+      { texto: sub, tam: 34, cor: '#9cb3cf', y: 200 }, { texto: 'PROVISÓRIA', tam: 34, mono: true, cor: '#f5b301', y: 300 }], { w: 1024, h: 400, fundo: '#11213a', cor: '#ffffff', margem: 48 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.5), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 }));
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x2a78d6, transparent: true, opacity: 0.8 })));
     m.rotation.x = -Math.PI / 2;
     const col = k % 4, lin = Math.floor(k / 4);
     m.userData.fim = { x: -1.55 + col * 1.4 + (lin ? 0.7 : 0), z: -0.55 + lin * 0.78, rz: (Math.random() - 0.5) * 0.12, y: 0.002 + k * 0.0005 };

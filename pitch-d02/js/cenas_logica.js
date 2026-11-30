@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { texturaTexto } from './motor.js';
 import { novaTela, irCam, olhar, V, D, coluna, fundoEstudio } from './comum.js';
-import { garrafaCompartilhada, ambienteEstudio, pecaReal } from './garrafa.js';
+import { garrafaCompartilhada, ambienteEstudio, pecaReal, garrafaAberta, VISTA_GERAL, DCMS } from './garrafa.js';
 
 const { gsap } = window;
 
@@ -131,7 +131,7 @@ export function telaDoisEstagios() {
   return tl;
 }
 
-// ============================================================ 6. DCM: seis módulos dividindo a corrente
+// ============================================================ 6. DCM: a garrafa inteira, com os seis DCMs acesos
 export function telaDCM() {
   const grafico = `<svg class="grafico-reta" viewBox="0 0 320 150" aria-label="reta de carga do DCM">
       <line class="eixo" x1="40" y1="120" x2="310" y2="120"/><line class="eixo" x1="40" y1="12" x2="40" y2="120"/>
@@ -142,72 +142,51 @@ export function telaDCM() {
       <text x="282" y="138">21,4 A</text><text x="0" y="124">15 V</text>
     </svg>`;
   const tl = novaTela({
-    nome: 'DCM', tempo: '0:40', passos: 3, tema: 'escuro',
-    notas: '<i>O DCM é quem regula: aceita de 16 a 50 volts e entrega 15 volts fixos. Se os 600 volts oscilarem, o barramento muda, mas a saída não. (clique) Seis módulos dividem 100 ampères sem fio de comunicação: cada um abaixa um pouco a tensão quando a corrente sobe — é a reta de carga. Cada um fica com 16,7 ampères, 78 % do que aguenta. (clique) Se um falhar em aberto, os outros cinco ainda entregam 107 ampères. (clique) Com carga muito leve, a saída pode subir até 1,89 volt; a supervisão desliga parte dos módulos.</i>',
+    nome: 'DCM', tempo: '0:35', passos: 2, tema: 'escuro',
+    notas: '<i>O DCM é quem regula: aceita de 16 a 50 volts e entrega 15 volts fixos. Se os 600 volts oscilarem, o barramento muda, mas a saída não. São os seis módulos acesos embaixo da placa. (clique) Seis módulos dividem 100 ampères sem fio de comunicação: cada um abaixa um pouco a tensão quando a corrente sobe — é a reta de carga. Cada um fica com 16,7 ampères, 78 % do que aguenta. (clique) Se um falhar em aberto, os outros cinco ainda entregam 107 ampères.</i>',
     html: coluna('DCM: a regulação.', [
       { html: 'aceita <b>16–50 V</b> e entrega <b>15 V fixos</b>: a variação da entrada não chega ao ROV.', tag: 'datasheet · DCM3623T50M17C2T00' },
       { p: 0, html: `6 em paralelo dividem 100 A sozinhos, pela <b>reta de carga</b>: 16,7 A cada (78 %).${grafico}`, tag: 'datasheet · cálculo', destaque: true },
       { p: 1, html: 'se um falhar em aberto, os 5 restantes entregam até <b>107 A</b>.', tag: 'cálculo · redundância N−1' },
-      { p: 2, html: 'carga muito leve: a saída sobe até <b>+1,89 V</b>. a supervisão desliga parte dos módulos.', tag: 'datasheet · estratégia a validar com a Vicor' },
     ]),
   });
   fundoEstudio(tl.cena, 0x0e1a2c, 0x020306, 0x5ab0ff, 0.28);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
   const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(1, 4, 5); tl.cena.add(k1);
-  const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(-2, 2.5, -3); tl.cena.add(k2);
-  // barramento de entrada (37,5 V, atrás) e barra de saída (15 V, na frente)
-  const barEnt = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: 0x2a78d6, emissive: 0x2a78d6, emissiveIntensity: 1.2 }));
-  barEnt.position.set(0, -0.32, -0.45);
-  const barSai = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.2 }));
-  barSai.position.set(0, -0.32, 0.45);
-  const rSai = rotulo3D([{ texto: 'sai 15 V · 100 A', tam: 70, mono: true, y: 30 }], 1.5, 0.15); rSai.position.set(0.95, -0.56, 0.5); rSai.rotation.x = -0.5;
-  tl.cena.add(barEnt, barSai, rSai);
-  const mods = [];
-  // os seis DCMs reais (DCM3623, 36,4 × 22,8 mm), um pouco inclinados para a câmera; embaixo de cada um, uma luz de estado
+  const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(-2, -2.5, 3); tl.cena.add(k2);   // de baixo: os DCMs ficam sob a placa
+  let g = null;
+  const centro = new THREE.Vector3();
+  // corrente de cada módulo, escrita ao lado dele (sem borda nem nome de peça)
+  const valor = (txt, cor) => texturaTexto([{ texto: txt, tam: 120, peso: 500, alinhar: 'center', y: 40, cor }], { w: 512, h: 170, margem: 10 });
+  const rotulos = [];
+  for (let k = 0; k < 6; k++) {
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(0.034, 0.0113), new THREE.MeshBasicMaterial({ map: valor('16,7 A', '#ffffff'), transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+    r.renderOrder = 9; tl.cena.add(r); rotulos.push(r);
+  }
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 0.9 });
-    const pDcm = await pecaReal(['ROV-DCM-001']);
-    mods.forEach((d) => { const m = deFrente(pDcm, 12, { incl: 1.0, giro: Math.PI / 2 }); d.m.add(m); });
-  };
-  for (let k = 0; k < 6; k++) {
-    const x = -1.5 + k * 0.6;
-    const m = new THREE.Group(); m.position.set(x, -0.2, 0);
-    const led = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.022, 0.03), new THREE.MeshBasicMaterial({ color: 0x5aa0ee }));
-    led.position.set(0, -0.12, 0.2); m.add(led); m.userData.led = led;
-    const barra = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1, 0.16), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9 }));
-    barra.position.set(x, 0, 0); barra.scale.y = 0.001;
-    const r = rotulo3D([{ texto: `DCM ${k + 1}`, tam: 76, mono: true, alinhar: 'center', y: 24 }], 0.6, 0.15); r.position.set(x, -0.42, 0.33); r.rotation.x = -0.5;
-    const val = rotulo3D([{ texto: '16,7 A', tam: 92, peso: 400, alinhar: 'center', y: 22 }], 0.62, 0.17);
-    val.material.opacity = 0;
-    tl.cena.add(m, barra, r, val);
-    mods.push({ m, barra, r, val, i: 0, ativo: 1 });
-  }
-  const ESC = 1.25 / 21.4;
-  const valores = (i, p) => mods.forEach((d, k) => {
-    d.i = i[k];
-    const falha = k === 2 && p >= 1, desl = !falha && i[k] === 0;
-    const cor = falha ? 0xb42323 : desl ? 0x3a3f48 : i[k] > 19 ? 0xf5b301 : 0xffffff;
-    d.barra.material.color.set(cor); d.barra.material.emissive.set(cor);
-    const corM = falha ? 0xff3b30 : desl ? 0x2a3038 : 0x5aa0ee;
-    d.m.userData.led.material.color.set(corM).multiplyScalar(falha || !desl ? 1.6 : 1);
-    const txt = falha ? 'falhou' : desl ? 'desligado' : `${i[k].toFixed(1).replace('.', ',')} A`;
-    d.val.material.map?.dispose();
-    d.val.material.map = texturaTexto([{ texto: txt, tam: i[k] === 0 ? 72 : 92, peso: 400, alinhar: 'center', y: 22, cor: falha ? '#ff8a7a' : desl ? '#8a929e' : '#ffffff' }], { w: 1024, h: 280, margem: 40 });
-  });
-  tl.alcas = [{ alvo: () => mods[2].m, rotulo: 'falha em aberto', de: 1, ate: 1, margem: 6 }];
-  tl.estado = (p, imediato) => {
-    const i = p < 0 ? [0.001, 0.001, 0.001, 0.001, 0.001, 0.001] : p === 0 ? [16.7, 16.7, 16.7, 16.7, 16.7, 16.7] : p === 1 ? [20, 20, 0, 20, 20, 20] : [3.2, 3.2, 0, 0, 0, 0];
-    valores(i.map((v) => (v < 0.01 ? (p < 0 ? 16.7 : 0) : v)), p);
-    mods.forEach((d, k) => {
-      const h = Math.max(i[k] * ESC, 0.001);
-      gsap.to(d.barra.scale, { y: h, duration: imediato ? 0 : D(1.1), ease: 'saida', delay: imediato ? 0 : k * 0.05 });
-      gsap.to(d.barra.position, { y: -0.05 + h / 2, duration: imediato ? 0 : D(1.1), ease: 'saida', delay: imediato ? 0 : k * 0.05 });
-      gsap.to(d.val.position, { x: d.m.position.x, y: -0.05 + h + 0.14, z: 0, duration: imediato ? 0 : D(1.1), ease: 'saida', delay: imediato ? 0 : k * 0.05 });
-      gsap.to(d.val.material, { opacity: p < 0 ? 0 : 1, duration: imediato ? 0 : D(0.6) });
+    g = await garrafaAberta(tl, renderer, DCMS);
+    const p = await pecaReal(['ROV-DCM-00'], { centrar: false });
+    const caixa = new THREE.Box3();
+    rotulos.forEach((r, k) => {
+      const b = p.caixa(`ROV-DCM-00${k + 1}`); caixa.union(b);
+      const c = b.getCenter(new THREE.Vector3());
+      r.position.set(c.x, b.min.y - 0.012, c.z + 0.022);
     });
-    if (p < 0) irCam(tl, V(0, 1.6, 7.4), V(0, 0.2, 0), 0, true);
-    else irCam(tl, V(0, 1.9, 7.2), V(0, 0.45, 0), 1.4, imediato);
+    caixa.getCenter(centro);
   };
-  tl.atualizar = () => { mods.forEach((d) => { d.val.quaternion.copy(tl.camera.quaternion); d.barra.visible = d.barra.scale.y > 0.01; }); olhar(tl); };
+  const mudar = (r, txt, cor) => { r.material.map.dispose(); r.material.map = valor(txt, cor); };
+  tl.estado = (p, imediato) => {
+    g?.destacar(p >= 1 ? DCMS.filter((c) => c !== 'dcm3') : DCMS, { vermelhas: p >= 1 ? ['dcm3'] : [] });
+    rotulos.forEach((r, k) => {
+      if (p >= 1) mudar(r, k === 2 ? 'falhou' : '20,0 A', k === 2 ? '#ff8a7a' : '#f5b301');
+      else mudar(r, '16,7 A', '#ffffff');
+      gsap.to(r.material, { opacity: p >= 0 ? 1 : 0, duration: imediato ? 0 : D(0.7), delay: imediato ? 0 : k * 0.06 });
+    });
+    if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
+    else irCam(tl, centro.clone().add(new THREE.Vector3(0.02, 0.06, 0.52)), centro.clone().add(new THREE.Vector3(0, -0.004, 0)), 1.8, imediato);
+  };
+  tl.atualizar = () => { rotulos.forEach((r) => r.quaternion.copy(tl.camera.quaternion)); olhar(tl); };
   return tl;
 }
+

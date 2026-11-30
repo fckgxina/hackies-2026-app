@@ -1,0 +1,124 @@
+/* Penúltima tela: a garrafa inteira aberta para explorar ao vivo. Arrastar gira, a roda aproxima, o botão direito
+ * arrasta; clicar numa peça acende só ela e a coluna diz o que ela é e o que faz. Nesta tela o mouse não navega:
+ * → e ← (ou o passador) continuam funcionando. As descrições vêm dos dados do modelo (rovbottle/config/dados_tecnicos.py,
+ * montagem/detalhe_e11.py) e das decisões DEC-002 a DEC-008; o que é ilustrativo no modelo está dito como tal. */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { novaTela, V, fundoEstudio } from './comum.js';
+import { ambienteEstudio, garrafaAberta, VISTA_GERAL } from './garrafa.js';
+
+const BCM = { nome: 'BCM · Vicor BCM4414VH0E5035T02', e: 'conversor de barramento: um "transformador de CC" de relação fixa 1/16.',
+  faz: 'recebe os 600 V e entrega 37,5 V, isolando a alta tensão (4.300 V). São 2 em paralelo; cada um aguenta 35 A e trabalha com ≈ 22 A.',
+  tag: 'datasheet do BCM, pp. 5–6 · DEC-006' };
+const DCM = { nome: 'DCM · Vicor DCM3623T50M17C2T00', e: 'conversor CC-CC regulado, de 320 W.',
+  faz: 'aceita de 16 a 50 V e entrega 15 V fixos. São 6 em paralelo dividindo os 100 A pela reta de carga: 16,7 A cada (aguentam 21,4 A).',
+  tag: 'datasheet do DCM, p. 7 · DEC-006' };
+const INFO = {
+  bcm1: BCM, bcm2: BCM,
+  dcm1: DCM, dcm2: DCM, dcm3: DCM, dcm4: DCM, dcm5: DCM, dcm6: DCM,
+  bus: { nome: 'barramento de 37,5 V', e: 'duas barras de cobre e um bloco com capacitor.',
+    faz: 'leva os 44 A da saída dos 2 BCMs à entrada dos 6 DCMs. O fabricante limita a capacitância aqui a 470 µF; o projeto fica em ≈ 364 µF.',
+    tag: 'datasheet do BCM, p. 7 · cálculo' },
+  filtro: { nome: 'placa dos DCMs: filtros e proteção', e: 'a placa sob os DCMs com os componentes de cada ramo (leiaute ilustrativo).',
+    faz: 'na entrada de cada DCM, filtro de 2,2 µH com amortecimento série e fusível; na saída, 2 × 1.500 µF por DCM.',
+    tag: 'guia de projeto do DCM · CALC-006 · DEC-002' },
+  entrada: { nome: 'bloco de entrada de 600 V', e: 'terminais, fusível e capacitor de alta tensão de cada BCM.',
+    faz: 'recebe os 600 V do conector e distribui para os 2 BCMs, protegendo cada um com um fusível de alta tensão.',
+    tag: 'DEC-003 · DEC-008 (valor do fusível provisório)' },
+  supervisao: { nome: 'bloco de supervisão', e: 'a placa que vai acompanhar o funcionamento dos módulos (ilustrativa no modelo).',
+    faz: 'previsto para ler a telemetria dos BCMs (PMBus) e comandar os DCMs. O circuito e o firmware são trabalho futuro.',
+    tag: 'hipótese da equipe · ilustrativo' },
+  saida: { nome: 'saída de 100 A', e: 'duas barras de cobre de 20 × 3 mm, em pé: + e retorno.',
+    faz: 'levam os 15 V e 100 A dos DCMs até os conectores de saída na tampa de serviço.', tag: 'DEC-004' },
+  placa: { nome: 'placa fria', e: 'placa de alumínio onde os módulos são fixados, com mantas térmicas entre eles e a placa.',
+    faz: 'tira o calor dos BCMs (em cima) e dos DCMs (embaixo) e o leva para o tubo.', tag: 'datasheet do BCM, p. 42 · CALC-007' },
+  abas: { nome: 'abas térmicas', e: 'abas nas laterais da placa fria, encostadas no tubo.',
+    faz: 'levam o calor da placa para o tubo de alumínio, que troca calor com o mar. Pela estimativa, o BCM fica perto de 48 °C (limite 70).',
+    tag: 'DEC-007 · estimativa por rede térmica' },
+  tubo: { nome: 'tubo de alumínio · Blue Robotics 4″', e: 'o corpo estanque da garrafa: Ø 112 mm por fora, 400 mm de comprimento.',
+    faz: 'protege a eletrônica da água e troca com o mar o calor que vem das abas.', tag: 'Blue Robotics, tubo BR-106279-400' },
+  tampa: { nome: 'tampa de serviço · 20 mm', e: 'a única abertura da garrafa, mais grossa que a tampa comum.',
+    faz: 'concentra tudo o que entra e sai: 600 V, +15 V, retorno, sinais e a válvula, em furos roscados.', tag: 'DEC-005' },
+  tampacega: { nome: 'tampa cega · Blue Robotics BR-102993-999', e: 'tampa sem furos na outra ponta.',
+    faz: 'fecha a garrafa; a manutenção é toda pela tampa de serviço.', tag: 'DEC-005' },
+  pen1: { nome: 'conector de entrada · SubConn BH2M', e: 'conector submarino de 2 contatos, roscado na tampa de serviço.',
+    faz: 'recebe os 600 V do umbilical.', tag: 'MacArtney, catálogo SubConn · DEC-005' },
+  pen2: { nome: 'conector de saída · SubConn BH1M', e: 'conector submarino de potência, de 1 contato (são dois: +15 V e retorno).',
+    faz: 'leva os 15 V e 100 A para o ROV.', tag: 'MacArtney, catálogo SubConn · DEC-005' },
+  pen4: { nome: 'conector de sinais · SubConn MCBH8M', e: 'conector submarino micro, de 8 contatos.',
+    faz: 'passa os sinais entre a garrafa e o ROV.', tag: 'MacArtney, catálogo SubConn · DEC-005' },
+  pen5: { nome: 'válvula de alívio · Blue Robotics BR-100804', e: 'válvula na tampa de serviço.',
+    faz: 'alivia a pressão interna da garrafa.', tag: 'Blue Robotics, válvula BR-100804' },
+  treno: { nome: 'trenó', e: 'a estrutura interna que sustenta a placa fria e os blocos.',
+    faz: 'segura o conjunto no lugar dentro do tubo.', tag: 'modelo 3D (etapa E13)' },
+};
+INFO.pen3 = INFO.pen2;
+const CONTEINERES = ['tubo', 'tampa', 'tampacega', 'geral'];   // só são escolhidos se o clique não acertar nada dentro
+
+export function telaExplorar() {
+  const tl = novaTela({
+    tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: 0, interativa: true,
+    notas: 'Tela livre: arraste para girar, use a roda para aproximar e o botão direito para arrastar. Clique numa peça para acendê-la e ver o que ela é; clique fora para voltar à garrafa inteira. Nesta tela o clique não muda de tela: use → para seguir.',
+    html: `<div class="coluna"><div class="t titulo" data-p="-1">explore a garrafa.</div>
+      <div class="t item destaque" data-p="-1" id="explorar-info"></div>
+      <div class="t item" data-p="-1" data-d="300"><span class="tag" style="margin:0">[ arraste para girar · roda aproxima · clique numa peça · → continua ]</span></div></div>`,
+  });
+  fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.35);
+  tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
+  const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(0.5, 3, 4); tl.cena.add(k1);
+  const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.2); k2.position.set(-2, 2, -3); tl.cena.add(k2);
+  let g = null, controles = null, todas = [];
+  const info = () => tl.dom?.querySelector('#explorar-info');
+  const mostrarInfo = (cat) => {
+    const el = info(); if (!el) return;
+    const i = cat && INFO[cat];
+    el.innerHTML = i
+      ? `<b>${i.nome}</b><br><span style="opacity:.8">o que é:</span> ${i.e}<br><span style="opacity:.8">o que faz:</span> ${i.faz}<span class="tag">[ ${i.tag} ]</span>`
+      : 'a garrafa inteira, aberta: o tubo e as tampas em raio-x, as peças por dentro em cor real. <b>clique numa peça</b> para ver o que ela é e o que faz.';
+  };
+  const escolher = (cat) => {
+    if (!g) return;
+    if (cat && INFO[cat]) {
+      const grupo = cat.startsWith('pen2') || cat.startsWith('pen3') ? ['pen2', 'pen3'] : [cat];
+      g.destacar(grupo);
+    } else g.destacar(todas);
+    mostrarInfo(cat && INFO[cat] ? cat : null);
+  };
+  tl.montar = async (renderer) => {
+    tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 });
+    g = await garrafaAberta(tl, renderer, null);
+    todas = g.categorias().filter((c) => !CONTEINERES.includes(c));
+    g.destacar(todas);
+    const canvas = renderer.domElement;
+    controles = new OrbitControls(tl.camera, canvas);
+    controles.enableDamping = true; controles.dampingFactor = 0.08;
+    controles.minDistance = 0.12; controles.maxDistance = 1.6;
+    controles.target.copy(VISTA_GERAL.alvo);
+    controles.enabled = false;
+    // clique (sem arrastar) escolhe a peça
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    let ini = null;
+    canvas.addEventListener('pointerdown', (ev) => { if (controles.enabled && ev.button === 0) ini = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+    canvas.addEventListener('pointerup', (ev) => {
+      if (!controles.enabled || !ini || ev.button !== 0) return;
+      const arrastou = Math.hypot(ev.clientX - ini.x, ev.clientY - ini.y) > 6 || performance.now() - ini.t > 450;
+      ini = null;
+      if (arrastou) return;
+      ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, tl.camera);
+      const hits = ray.intersectObjects(g.malhas, false);
+      const dentro = hits.find((h) => !CONTEINERES.includes(h.object.userData.cat));
+      escolher((dentro || hits[0])?.object.userData.cat || null);
+    });
+  };
+  tl.estado = () => {
+    tl.camera.position.copy(VISTA_GERAL.pos); tl.alvo.copy(VISTA_GERAL.alvo);
+    if (controles) { controles.target.copy(VISTA_GERAL.alvo); controles.update(); }
+    tl.camera.lookAt(tl.alvo);
+    if (g) escolher(null);
+  };
+  tl.entrar = () => { if (controles) controles.enabled = true; mostrarInfo(null); };
+  tl.sair = () => { if (controles) controles.enabled = false; };
+  tl.atualizar = () => { if (controles?.enabled) controles.update(); else tl.camera.lookAt(tl.alvo); };
+  return tl;
+}

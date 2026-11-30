@@ -40,62 +40,130 @@ function grupoDe(o) {
   return null;
 }
 
-/** Instância de trabalho da garrafa: { raiz, grupos, explodir(e), cortar(sim), tubo, caixa, BCM/DCM… } */
+// categoria de destaque de cada peça: permite acender só a peça de que se fala (BCM 1, BCM 2, DCM 1–6, barramento)
+const REGRAS_CAT = [
+  [/^ROV-(BCM|LUG-HI|LUG-LO|TIM-BCM)-0*(\d)/, (m) => 'bcm' + m[2]],
+  [/^ROV-DCM-0*(\d)/, (m) => 'dcm' + m[1]],
+  [/^ROV-(BUS|CBUS|CBL-LO|CBL-BUS)/, () => 'bus'],
+  [/^ROV-(PLATE-ABA|TIM-ABA)/, () => 'abas'],
+  [/^ROV-(PLATE|TIM)/, () => 'placa'],
+  [/^ROV-(PRE|FHI|LUG-ENT|CBL-ENT|CBL-HI)/, () => 'entrada'],
+  [/^ROV-SUP/, () => 'supervisao'],
+  [/^ROV-(LUG-SAI|PCB-SAIDA|PCB-BARRA|CBL-SAI)/, () => 'saida'],
+  [/^ROV-(PCB|F1|C1|C2|CY|L1|L2|LB|LBIN|RD|RDM|COUT|SIG|CBL-PCB|CBL-SIG)-/, () => 'filtro'],
+  [/^ROV-PEN-0*(\d)/, (m) => 'pen' + m[1]],
+  [/^ROV-(CAP|FLG)-002/, () => 'tampa'],
+  [/^ROV-(CAP|FLG)-001/, () => 'tampacega'],
+  [/^ROV-TUBE/, () => 'tubo'],
+  [/^ROV-SLED/, () => 'treno'],
+];
+function categoria(o) {
+  // primitivas "…_n" herdam o nome da malha compartilhada (ver pecaReal): o nome que vale é o do nó pai
+  let x = /_\d+$/.test(o.name) && o.parent ? o.parent : o;
+  while (x) {
+    for (const [re, f] of REGRAS_CAT) { const m = re.exec(x.name || ''); if (m) return f(m); }
+    x = x.parent;
+  }
+  return 'geral';
+}
+
+/** "raio-x": as peças fora de foco viram contorno azul translúcido (Fresnel, aditivo); a peça em foco fica real */
+function fantasma(cor, forca) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uCor: { value: new THREE.Color(cor) }, uF: { value: forca } },
+    vertexShader: `varying vec3 vN; varying vec3 vV; varying vec4 vC;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+        vC = projectionMatrix * mv; gl_Position = vC; }`,
+    fragmentShader: `uniform vec3 uCor; uniform float uF; varying vec3 vN; varying vec3 vV; varying vec4 vC;
+      void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 3.5);   // só as bordas de verdade (camadas planas empilhadas não se somam)
+        float esq = smoothstep(.40, .56, vC.x / vC.w * .5 + .5);   // some antes da coluna de texto
+        gl_FragColor = vec4(uCor * (.007 + .38 * f) * uF * esq, 1.); }`,
+  });
+}
+export const FANTASMA = fantasma(0x3f8fff, 1.0);
+export const FANTASMA_VERMELHO = fantasma(0xff3b30, 2.2);
+
+// geometria juntada uma vez só, por (grupo de movimento, categoria, material); cada instância só cria malhas novas
+let base = null;
+function baseGarrafa() {
+  if (base) return base;
+  base = (async () => {
+    const original = await carregarGarrafa();
+    original.updateMatrixWorld(true);
+    const lotes = new Map();
+    original.traverse((o) => {
+      if (!o.isMesh) return;
+      const g = grupoDe(o) || ['outros', [], [0, 0, 0]];
+      const delta = new THREE.Vector3(...g[2]).multiplyScalar(MM);
+      if (g[0] === 'tampa') { const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); if (c.x < 0) delta.x = -delta.x; }
+      if (g[0] === 'dcm') { const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); delta.x += c.x * 0.12; }
+      const chaveG = `${g[0]}|${delta.toArray().map((v) => v.toFixed(5)).join(',')}`;
+      const tubo = (o.name || '').startsWith('ROV-TUBE') || (o.parent && (o.parent.name || '').startsWith('ROV-TUBE'));
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material;   // um material por primitiva (GLB da E13)
+      const cat = categoria(o);
+      const chave = `${chaveG}|${cat}|${mat.uuid}|${tubo ? 't' : ''}`;
+      if (!lotes.has(chave)) lotes.set(chave, { chaveG, grupo: g[0], delta, cat, mat, tubo, geos: [], nomes: [] });
+      const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
+      for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv', 'uv1', 'uv2', 'tangent'].includes(k)) geo.deleteAttribute(k);
+      lotes.get(chave).geos.push(geo);
+      lotes.get(chave).nomes.push(o.name);
+    });
+    const partes = [];
+    for (const L of lotes.values()) {
+      let geo = null;
+      try { geo = L.geos.length > 1 ? mergeGeometries(L.geos, false) : L.geos[0]; } catch (e) { geo = null; }
+      // etiquetas e gravações (planos sem espessura) e as camadas internas do DCM (dezenas de planos empilhados) se somam
+      // no raio-x e viram retângulos claros: só aparecem quando a peça está acesa
+      const decal = /etiqueta|gravacao/i.test(L.mat.name || '') || L.nomes.some((n) => /ETIQUETA|GRAVACAO|CAMADAS|LAMINADO/.test(n));
+      for (const gg of geo ? [geo] : L.geos) partes.push({ geo: gg, chaveG: L.chaveG, grupo: L.grupo, delta: L.delta, cat: L.cat, mat: L.mat, tubo: L.tubo, nomes: L.nomes, decal });
+    }
+    return partes;
+  })();
+  return base;
+}
+
+/** Instância de trabalho da garrafa: { raiz, malhas, explodir(e, fatores), cortar(sim), destacar(cats), caixaCat(cats)… }.
+ * As geometrias são as mesmas para todas as instâncias; os materiais são cópias (cada tela pode cortar ou acender as suas). */
 export async function instanciaGarrafa(materialOverride = null) {
-  const original = await carregarGarrafa();
-  const fonte = original.clone(true);
-  fonte.updateMatrixWorld(true);
+  const partes = await baseGarrafa();
   const raiz = new THREE.Group();
-  const conts = new Map();               // chave de grupo → contêiner
-  const lotes = new Map();               // grupo|material → geometrias
+  const conts = new Map();
   const planos = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), -0.172), new THREE.Plane(new THREE.Vector3(1, 0, 0), -0.172)];
   const nomes = {};
-  fonte.traverse((o) => {
-    if (!o.isMesh) return;
-    const g = grupoDe(o) || ['outros', [], [0, 0, 0]];
-    let delta = new THREE.Vector3(...g[2]).multiplyScalar(MM);
-    if (g[0] === 'tampa') { const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); if (c.x < 0) delta.x = -delta.x; }
-    if (g[0] === 'dcm') { const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); delta.x += c.x * 0.12; }
-    const chaveG = `${g[0]}|${delta.toArray().map((v) => v.toFixed(5)).join(',')}`;
-    if (!conts.has(chaveG)) { const c = new THREE.Group(); c.userData = { grupo: g[0], delta }; raiz.add(c); conts.set(chaveG, c); }
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    const tubo = (o.name || '').startsWith('ROV-TUBE') || (o.parent && (o.parent.name || '').startsWith('ROV-TUBE'));
-    // um material por malha (os GLB da E13 usam um material por primitiva)
-    const mat = mats[0];
-    const chave = `${chaveG}|${mat.uuid}|${tubo ? 't' : ''}`;
-    if (!lotes.has(chave)) lotes.set(chave, { c: conts.get(chaveG), mat, geos: [], tubo, nomes: [] });
-    const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
-    // mantém só atributos comuns para poder juntar
-    for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv', 'uv1', 'uv2', 'tangent'].includes(k)) geo.deleteAttribute(k);
-    lotes.get(chave).geos.push(geo);
-    lotes.get(chave).nomes.push(o.name);
-  });
   const malhas = [];
-  for (const L of lotes.values()) {
-    let geo = null;
-    try { geo = L.geos.length > 1 ? mergeGeometries(L.geos, false) : L.geos[0]; } catch (e) { geo = null; }
-    const lista = geo ? [geo] : L.geos;
-    for (const gg of lista) {
-      const mat = (materialOverride ? materialOverride(L) : L.mat.clone()) || L.mat.clone();
-      if (L.tubo) { mat.clippingPlanes = []; mat.clipIntersection = true; }
-      const m = new THREE.Mesh(gg, mat);
-      m.userData = { tubo: L.tubo, grupo: L.c.userData.grupo, nomes: L.nomes };
-      L.c.add(m); malhas.push(m);
-      for (const n of L.nomes) nomes[n] = m;
-    }
+  for (const P of partes) {
+    if (!conts.has(P.chaveG)) { const c = new THREE.Group(); c.userData = { grupo: P.grupo, delta: P.delta }; raiz.add(c); conts.set(P.chaveG, c); }
+    const mat = (materialOverride ? materialOverride(P) : null) || P.mat.clone();
+    if (P.tubo) { mat.clippingPlanes = []; mat.clipIntersection = true; }
+    const m = new THREE.Mesh(P.geo, mat);
+    m.userData = { tubo: P.tubo, grupo: P.grupo, cat: P.cat, nomes: P.nomes, real: mat, decal: P.decal };
+    conts.get(P.chaveG).add(m); malhas.push(m);
+    for (const n of P.nomes) nomes[n] = m;
   }
   const est = { explode: 0, corte: false };
-  function explodir(e) {
+  // fatores por grupo: 0 deixa o grupo no lugar (ex.: { tubo: 0 } abre a garrafa sem tirar o tubo)
+  function explodir(e, fatores = {}) {
     est.explode = e;
-    for (const c of conts.values()) c.position.copy(c.userData.delta).multiplyScalar(e);
+    for (const c of conts.values()) c.position.copy(c.userData.delta).multiplyScalar(e * (fatores[c.userData.grupo] ?? 1));
   }
   function cortar(sim) {
     est.corte = sim;
-    for (const m of malhas) if (m.userData.tubo) { m.material.clippingPlanes = sim ? planos : []; m.material.needsUpdate = true; }
+    for (const m of malhas) if (m.userData.tubo) { m.userData.real.clippingPlanes = sim ? planos : []; m.userData.real.needsUpdate = true; }
+  }
+  // destaque: as categorias dadas ficam com o material real; o resto vira raio-x (null = tudo real)
+  function destacar(cats, { vermelhas = [] } = {}) {
+    for (const m of malhas) {
+      const c = m.userData.cat;
+      m.material = !cats ? m.userData.real : vermelhas.includes(c) ? FANTASMA_VERMELHO : cats.includes(c) ? m.userData.real : FANTASMA;
+      if (m.userData.decal) m.visible = m.material === m.userData.real;
+    }
   }
   const grupo = (k) => malhas.filter((m) => m.userData.grupo === k);
   const caixaDe = (lista) => { const b = new THREE.Box3(); lista.forEach((m) => b.expandByObject(m)); return b; };
-  return { raiz, malhas, explodir, cortar, grupo, caixaDe, est, nomes };
+  const caixaCat = (cats) => caixaDe(malhas.filter((m) => cats.includes(m.userData.cat)));
+  const categorias = () => [...new Set(malhas.map((m) => m.userData.cat))];
+  return { raiz, malhas, explodir, cortar, destacar, grupo, caixaDe, caixaCat, categorias, est, nomes };
 }
 
 /** caixa local (coordenadas de `obj`) levada para o mundo — para alças sobre partes de uma peça real */
@@ -172,3 +240,19 @@ export function ambienteEstudio(renderer, { intensidade = 1, cor = 0xffffff } = 
   pm.dispose();
   return env;
 }
+
+/** Garrafa inteira "aberta" por transparência, para as telas de peça: tudo montado no lugar real; a peça de que se fala
+ * fica com o material real e o resto vira raio-x. Compila antes os dois estados (real e raio-x) para não travar depois. */
+export async function garrafaAberta(tl, renderer, foco) {
+  const g = await instanciaGarrafa();
+  tl.cena.add(g.raiz);
+  g.explodir(0);
+  g.destacar(null);
+  await renderer.compileAsync(tl.cena, tl.camera);
+  g.destacar(foco);
+  return g;
+}
+/** vista da garrafa inteira (a tela desenha à direita da coluna de texto) */
+export const VISTA_GERAL = { pos: new THREE.Vector3(0.125, 0.242, 0.85), alvo: new THREE.Vector3(0.05, -0.008, 0) };
+export const BCMS = ['bcm1', 'bcm2'];
+export const DCMS = ['dcm1', 'dcm2', 'dcm3', 'dcm4', 'dcm5', 'dcm6'];
