@@ -266,60 +266,59 @@ export function telaCalor() {
 }
 
 // ============================================================ 9. custos: só os módulos (BCM e DCM) e a queda de preço em quantidade
-export function telaCustos() {
-  // preço de tabela do BCM por quantidade (site da Vicor, 30/11/2026); eixo de US$ 700 a 1.150, com a escala escrita
-  const yP = (v) => (120 - (v - 700) * (100 / 450)).toFixed(1);
-  const pts = [[60, 1128.73], [130, 896.78], [200, 818.33], [290, 767.54]];
-  const grafico = `<svg class="grafico-reta" viewBox="0 0 320 150" aria-label="preço do BCM por quantidade: 1.128,73 dólares em 1 unidade, 896,78 em 10, 818,33 em 25 e 767,54 em 100">
+// gráfico de preço por quantidade (tabela da Vicor, 30/11/2026): eixo com a escala escrita (não começa em zero)
+function graficoPreco(rotulo, pts, eixo, marcas, nomes) {
+  const [ymin, ymax] = eixo;
+  const yP = (v) => (120 - (v - ymin) * (100 / (ymax - ymin))).toFixed(1);
+  const f = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+  const [p0, p1] = [pts[0], pts[pts.length - 1]];
+  return `<svg class="grafico-reta" viewBox="0 0 320 150" aria-label="${rotulo}">
       <line class="eixo" x1="40" y1="120" x2="310" y2="120"/><line class="eixo" x1="40" y1="12" x2="40" y2="120"/>
       <path class="reta" d="M${pts.map(([x, v]) => `${x} ${yP(v)}`).join(' L')}"/>
       ${pts.map(([x, v]) => `<circle cx="${x}" cy="${yP(v)}" r="4"/>`).join('')}
-      <text x="0" y="24">1.150</text><text x="0" y="124">700</text>
-      <text x="66" y="18">1.128,73</text><text x="240" y="92">767,54</text>
-      <text x="52" y="138">1 un.</text><text x="122" y="138">10</text><text x="192" y="138">25</text><text x="268" y="138">100 un.</text>
+      <text x="0" y="24">${marcas[0]}</text><text x="0" y="124">${marcas[1]}</text>
+      <text x="${p0[0] + 6}" y="${(+yP(p0[1]) - 8).toFixed(1)}">${f(p0[1])}</text><text x="${p1[0] - 44}" y="${(+yP(p1[1]) + 22 < 114 ? +yP(p1[1]) + 22 : +yP(p1[1]) - 12).toFixed(1)}">${f(p1[1])}</text>
+      ${pts.map(([x], k) => `<text x="${x - 8}" y="138">${nomes[k]}</text>`).join('')}
     </svg>`;
+}
+export function telaCustos() {
+  const grafBcm = graficoPreco('preço do BCM por quantidade: 1.128,73 dólares em 1 unidade, 896,78 em 10, 818,33 em 25 e 767,54 em 100',
+    [[60, 1128.73], [130, 896.78], [200, 818.33], [290, 767.54]], [700, 1150], ['1.150', '700'], ['1 un.', '10', '25', '100 un.']);
+  const grafDcm = graficoPreco('preço do DCM por quantidade: 273,09 dólares a partir de 25 unidades e 256,14 a partir de 100',
+    [[90, 273.09], [270, 256.14]], [240, 280], ['280', '240'], ['25 un.', '100 un.']);
   const tl = novaTela({
     tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 2,
     notas: '<i>O que faz a garrafa funcionar são os módulos Vicor: dois BCMs e seis DCMs. (clique) Pela tabela da Vicor, o BCM custa 1.129 dólares na unidade e cai para 768 a partir de 100 unidades: um terço a menos. (clique) O DCM a Vicor vende a partir de 25 unidades, por 273 dólares, e por 256 a partir de 100. Ou seja: em produção, o custo dos módulos cai.</i> Preços de tabela (MSRP) do site da Vicor em 30/11/2026, sem frete nem impostos; distribuidores cobram mais em compras pequenas.',
+    // o BCM e o DCM ocupam o mesmo lugar na coluna: ao avançar, um sai e o outro entra
     html: coluna('quanto custam os módulos.', [
       { html: 'o que faz a garrafa funcionar: <b>2 BCM</b> e <b>6 DCM</b> da Vicor.', tag: 'DEC-006' },
-      { p: 0, html: `BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafico}`, tag: 'tabela da Vicor · 30/11/2026', destaque: true },
-      { p: 1, html: 'DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (−6 %).', tag: 'tabela da Vicor · 30/11/2026' },
-    ]),
+    ], { extra: `<div class="troca">
+        <div class="t item destaque" data-p="0" data-ate="0">BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}<span class="tag">[ tabela da Vicor · 30/11/2026 ]</span></div>
+        <div class="t item destaque" data-p="1">DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}<span class="tag">[ tabela da Vicor · 30/11/2026 ]</span></div>
+      </div>` }),
   });
   fundoEstudio(tl.cena, 0x0d1726, 0x020306, 0x2a78d6, 0.3);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
   const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(1, 3, 4); tl.cena.add(k1);
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(-2, 2.5, -3); tl.cena.add(k2);
-  // a garrafa inteira aberta: os módulos acesos, o resto em raio-x
+  const k3 = new THREE.DirectionalLight(0xffffff, 1.6); k3.position.set(0.5, -3, 2); tl.cena.add(k3);   // de baixo
+  // a garrafa inteira aberta: só acende o módulo de que se fala (sem valores escritos em cima dela) e a câmera
+  // aproxima dele: primeiro os 2 BCMs, depois a fila dos 6 DCMs
   let g = null;
-  const rot = (linhas) => {
-    const r = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.05625), new THREE.MeshBasicMaterial({
-      map: texturaTexto(linhas, { w: 1600, h: 300, margem: 24, cor: '#ffffff' }), transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
-    r.renderOrder = 9; tl.cena.add(r); return r;
-  };
-  const precoBcm = rot([{ texto: '2 × BCM · US$ 1.129 → 768 / un.', tam: 76, peso: 400, alinhar: 'center', y: 18, cor: '#f5b301' },
-    { texto: '1 un. → 100 un.', tam: 54, mono: true, alinhar: 'center', cor: '#9cb3cf' }]);
-  const precoDcm = rot([{ texto: '6 × DCM · US$ 273 → 256 / un.', tam: 76, peso: 400, alinhar: 'center', y: 18, cor: '#f5b301' },
-    { texto: '25 un. → 100 un.', tam: 54, mono: true, alinhar: 'center', cor: '#9cb3cf' }]);
+  const cBcm = new THREE.Vector3(), cDcm = new THREE.Vector3();
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 0.9 });
     g = await garrafaAberta(tl, renderer, [...BCMS, ...DCMS]);
     g.raiz.updateMatrixWorld(true);
-    const b = g.caixaCat(BCMS), d = g.caixaCat(DCMS);
-    precoBcm.position.set((b.min.x + b.max.x) / 2, b.max.y + 0.045, (b.min.z + b.max.z) / 2);
-    precoDcm.position.set((d.min.x + d.max.x) / 2, d.min.y - 0.05, (d.min.z + d.max.z) / 2 + 0.03);
+    g.caixaCat(BCMS).getCenter(cBcm); g.caixaCat(DCMS).getCenter(cDcm);
   };
   tl.estado = (p, imediato) => {
     g?.destacar(p < 0 ? [...BCMS, ...DCMS] : p === 0 ? BCMS : DCMS);
-    gsap.to(precoBcm.material, { opacity: p >= 0 ? 1 : 0, duration: imediato ? 0 : D(0.8) });
-    gsap.to(precoDcm.material, { opacity: p >= 1 ? 1 : 0, duration: imediato ? 0 : D(0.8) });
-    irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
+    if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
+    else if (p === 0) irCam(tl, cBcm.clone().add(new THREE.Vector3(0.03, 0.17, 0.27)), cBcm, 1.8, imediato);
+    else irCam(tl, cDcm.clone().add(new THREE.Vector3(0.02, -0.21, 0.44)), cDcm, 1.8, imediato);   // os DCMs ficam sob a placa: vista de baixo
   };
-  tl.atualizar = () => {
-    precoBcm.quaternion.copy(tl.camera.quaternion); precoDcm.quaternion.copy(tl.camera.quaternion);
-    olhar(tl);
-  };
+  tl.atualizar = () => olhar(tl);
   return tl;
 }
 

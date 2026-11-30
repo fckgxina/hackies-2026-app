@@ -4,8 +4,10 @@
  * montagem/detalhe_e11.py) e das decisões DEC-002 a DEC-008; o que é ilustrativo no modelo está dito como tal. */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { novaTela, V, fundoEstudio } from './comum.js';
+import { novaTela, V, D, fundoEstudio } from './comum.js';
 import { ambienteEstudio, garrafaAberta, VISTA_GERAL } from './garrafa.js';
+
+const { gsap } = window;
 
 const BCM = { nome: 'BCM · Vicor BCM4414VH0E5035T02', e: 'conversor de barramento: um "transformador de CC" de relação fixa 1/16.',
   faz: 'recebe os 600 V e entrega 37,5 V, isolando a alta tensão (4.300 V). São 2 em paralelo; cada um aguenta 35 A e trabalha com ≈ 22 A.',
@@ -74,11 +76,22 @@ export function telaExplorar() {
     el.innerHTML = i ? `<b>${i.nome}</b><br><span style="opacity:.8">o que é:</span> ${i.e}<br><span style="opacity:.8">o que faz:</span> ${i.faz}<span class="tag">[ ${i.tag} ]</span>` : '';
     el.style.display = i ? '' : 'none';
   };
-  const escolher = (cat) => {
+  // aproxima a câmera da peça escolhida, mantendo o ângulo de onde o apresentador está olhando
+  const focar = (caixa) => {
+    if (!controles || caixa.isEmpty()) return;
+    const c = caixa.getCenter(new THREE.Vector3()), tam = caixa.getSize(new THREE.Vector3()).length();
+    const dir = tl.camera.position.clone().sub(controles.target).normalize();
+    const dist = THREE.MathUtils.clamp(tam * 1.5 + 0.08, controles.minDistance, controles.maxDistance);
+    const pos = c.clone().add(dir.multiplyScalar(dist));
+    gsap.to(controles.target, { x: c.x, y: c.y, z: c.z, duration: D(1.2), ease: 'mover', overwrite: 'auto' });
+    gsap.to(tl.camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: D(1.2), ease: 'mover', overwrite: 'auto' });
+  };
+  const escolher = (cat, aproximar = false) => {
     if (!g) return;
     if (cat && INFO[cat]) {
       const grupo = cat.startsWith('pen2') || cat.startsWith('pen3') ? ['pen2', 'pen3'] : [cat];
       g.destacar(grupo);
+      if (aproximar) focar(g.caixaCat(grupo));
     } else g.destacar(todas);
     mostrarInfo(cat && INFO[cat] ? cat : null);
   };
@@ -111,10 +124,11 @@ export function telaExplorar() {
       const hits = ray.intersectObjects(g.malhas, false);
       if (!hits.length) { if (ev.clientX < innerWidth / 2) tl.navegar?.voltar(); else tl.navegar?.avancar(); return; }
       const dentro = hits.find((h) => !CONTEINERES.includes(h.object.userData.cat));
-      escolher((dentro || hits[0]).object.userData.cat);
+      escolher((dentro || hits[0]).object.userData.cat, true);
     });
   };
   tl.estado = () => {
+    gsap.killTweensOf([tl.camera.position, controles?.target].filter(Boolean));
     tl.camera.position.copy(VISTA_GERAL.pos); tl.alvo.copy(VISTA_GERAL.alvo);
     if (controles) { controles.target.copy(VISTA_GERAL.alvo); controles.update(); }
     tl.camera.lookAt(tl.alvo);

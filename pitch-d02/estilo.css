@@ -105,3 +105,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .medidor .limite { stroke: #ff6a4d; stroke-width: 2.5; }
 .medidor text { fill: currentColor; opacity: .8; font-family: var(--mono); font-size: 11px; }
 .medidor text.lim { fill: #ff8a70; opacity: 1; }
+/* dois itens no mesmo lugar da coluna (ex.: custos do BCM e depois do DCM): o segundo entra por cima do primeiro */
+.coluna .troca { position: relative; }
+.coluna .troca > .t + .t { position: absolute; top: 0; left: 0; right: 0; }
