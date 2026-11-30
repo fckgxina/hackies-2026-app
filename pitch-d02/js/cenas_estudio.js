@@ -143,8 +143,10 @@ export function telaBarramento() {
     }
   };
   tl.estado = (pp, imediato) => {
-    if (pp < 0) irCam(tl, alvo.clone().add(new THREE.Vector3(0.07, 0.17, 0.27)), alvo.clone().add(new THREE.Vector3(-0.03, 0, 0)), 0, true);
-    else irCam(tl, alvo.clone().add(new THREE.Vector3(0.045, 0.1, 0.15)), alvo, 1.8, imediato);
+    if (pp < 0) {
+      irCam(tl, alvo.clone().add(new THREE.Vector3(0.07, 0.17, 0.27)), alvo.clone().add(new THREE.Vector3(-0.03, 0, 0)), 0, true);
+      irCam(tl, alvo.clone().add(new THREE.Vector3(0.045, 0.1, 0.15)), alvo, 7, false, 'sine.inOut');
+    }
   };
   tl.atualizar = (dt) => {
     for (const f of fluxos) f.userData.passo(dt, 0.32);
@@ -249,8 +251,7 @@ export function telaCalor() {
   tl.alcas = [{ alvo: () => g && g.caixaDe(placas), rotulo: 'placa fria + abas · DEC-007', de: 0, margem: 6 }];
   tl.estado = (p, imediato) => {
     gsap.to(est, { k: p >= 0 ? 0.9 : 0.55, ondas: p >= 0 ? 0.85 : 0.15, duration: imediato ? 0 : D(1.6), ease: 'saida' });
-    if (p < 0) irCam(tl, V(-0.36, 0.30, 0.36), V(0, 0, 0), 0, true);
-    else irCam(tl, V(0.04, 0.16, 0.62), V(0.01, 0, 0), 1.8, imediato);
+    if (p < 0) { irCam(tl, V(-0.36, 0.30, 0.36), V(0, 0, 0), 0, true); irCam(tl, V(0.04, 0.16, 0.62), V(0.01, 0, 0), 8, false, 'sine.inOut'); }
   };
   tl.atualizar = (dt, t) => {
     calorMat.uniforms.uT.value = t; calorMat.uniforms.uK.value = est.k;
@@ -315,11 +316,14 @@ export function telaCustos() {
     g.raiz.updateMatrixWorld(true);
     g.caixaCat(BCMS).getCenter(cBcm); g.caixaCat(DCMS).getCenter(cDcm);
   };
+  let ultimo = -1;
   tl.estado = (p, imediato) => {
     g?.destacar(p < 0 ? [...BCMS, ...DCMS] : p === 0 ? BCMS : DCMS);
-    if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
-    else if (p === 0) irCam(tl, cBcm.clone().add(new THREE.Vector3(0.03, 0.17, 0.27)), cBcm, 1.8, imediato);
-    else irCam(tl, cDcm.clone().add(new THREE.Vector3(0.02, -0.21, 0.44)), cDcm, 1.8, imediato);   // os DCMs ficam sob a placa: vista de baixo
+    const vBcm = () => irCam(tl, cBcm.clone().add(new THREE.Vector3(0.03, 0.17, 0.27)), cBcm, p < 0 ? 6 : 3.5, false, 'sine.inOut');
+    if (p < 0) { irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true); vBcm(); }   // um movimento só, desde a entrada
+    else if (p === 0 && ultimo === 1) vBcm();                                          // voltou do DCM
+    else if (p === 1) irCam(tl, cDcm.clone().add(new THREE.Vector3(0.02, -0.21, 0.44)), cDcm, 4, imediato, 'sine.inOut');   // DCMs vistos de baixo
+    ultimo = p;
   };
   tl.atualizar = () => olhar(tl);
   return tl;
@@ -383,7 +387,7 @@ export function telaPorDentro() {
   tl.estado = (p, imediato) => {
     gsap.killTweensOf(est);
     gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 3.6 : 2.4), ease: 'none' });
-    if (p < 0) irCam(tl, V(-0.35, 0.22, 0.62), V(0, 0, 0), 0, true);
+    if (p < 0) { irCam(tl, V(-0.35, 0.22, 0.62), V(0, 0, 0), 0, true); irCam(tl, V(-0.22, 0.26, 0.74), V(0.03, 0, 0), 6, false, 'sine.inOut'); }
     else if (p === 0) irCam(tl, V(0.24, 0.45, 1.78), V(0.29, 0.0, 0), 3.4, imediato, 'sine.inOut');
     else irCam(tl, V(0.62, 0.06, 0.16), V(0.22, 0, 0), 2.4, imediato);
   };
@@ -433,7 +437,7 @@ export function telaDecisoes() {
       gsap.to(m.position, { x: f.x, y: f.y, z: f.z, duration: D(1.1), delay: imediato ? 0.25 + k * 0.14 : 0, ease: 'power3.out' });
       gsap.to(m.rotation, { x: -Math.PI / 2, y: 0, z: f.rz, duration: D(1.1), delay: imediato ? 0.25 + k * 0.14 : 0, ease: 'power3.out' });
     });
-    irCam(tl, V(0, 5.5, 0.75), V(0, 0, 0.02), 0, true);
+    if (p < 0) { irCam(tl, V(0, 6.1, 0.95), V(0, 0, 0.02), 0, true); irCam(tl, V(0, 5.5, 0.75), V(0, 0, 0.02), 9, false, 'sine.inOut'); }
   };
   tl.atualizar = () => olhar(tl);
   return tl;

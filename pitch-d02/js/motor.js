@@ -320,10 +320,21 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
   window.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
   // ---------------------------------------------------------------- laço
+  // "respiração" da câmera: um deslocamento pequeno e lento, aplicado só na hora de desenhar (a posição animada não
+  // muda), para nenhuma tela ficar parada. A tela interativa fica de fora (quem move a câmera é o apresentador).
+  const vResp = new THREE.Vector3();
   function desenhar(tela, alvo, dt) {
     tela.atualizar?.(dt, t, passo);
     renderer.setRenderTarget(alvo);
-    renderer.render(tela.cena, tela.camera);
+    const cam = tela.camera, a = tela.alvo;
+    const respira = !tela.interativa && a && !REDUZIR;
+    if (respira) {
+      const d = Math.min(cam.position.distanceTo(a), 3) * 0.014;
+      vResp.set(Math.sin(t * 0.23) * d, Math.sin(t * 0.17 + 1.3) * d * 0.6, Math.cos(t * 0.19) * d * 0.5);
+      cam.position.add(vResp); cam.lookAt(a);
+    }
+    renderer.render(tela.cena, cam);
+    if (respira) { cam.position.sub(vResp); cam.lookAt(a); }
   }
   function laco() {
     requestAnimationFrame(laco);

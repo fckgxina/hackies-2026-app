@@ -37,8 +37,8 @@ export function telaDesafio() {
     { alvo: () => g && g.caixaDe(g.malhas), rotulo: 'garrafa · Ø 112 × 400 mm · 1.500 W', de: -1, ate: 0, margem: 8 },
     { alvo: tampa, rotulo: 'tampa de serviço · entra 600 V · sai 15 V / 100 A', de: 1, margem: 8 }];
   tl.estado = (p, imediato) => {
-    if (p < 1) irCam(tl, V(0.02, 0.16, 0.78), V(0.02, 0, 0), imediato ? 0 : 1.6, imediato || p < 0);
-    else irCam(tl, V(0.66, 0.06, 0.13), V(0.23, 0, 0.0), 1.8, imediato);
+    if (p < 0) { irCam(tl, V(0.02, 0.16, 0.78), V(0.02, 0, 0), 0, true); irCam(tl, V(0.07, 0.15, 0.7), V(0.04, 0, 0), 5, false, 'sine.inOut'); }
+    else if (p === 1) irCam(tl, V(0.66, 0.06, 0.13), V(0.23, 0, 0.0), 4.5, imediato, 'sine.inOut');
   };
   tl.atualizar = (dt, t) => { if (g) g.raiz.rotation.y = Math.sin(t * 0.25) * 0.18; olhar(tl); };
   return tl;
@@ -69,11 +69,14 @@ export function telaDoisEstagios() {
     g.raiz.updateMatrixWorld(true);
     g.caixaCat(BCMS).getCenter(cBcm); g.caixaCat(DCMS).getCenter(cDcm);
   };
+  let ultimo = -1;
   tl.estado = (p, imediato) => {
     g?.destacar(p < 0 ? [...BCMS, ...DCMS] : p === 0 ? BCMS : DCMS);
-    if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
-    else if (p === 0) irCam(tl, cBcm.clone().add(new THREE.Vector3(0.03, 0.17, 0.27)), cBcm, 1.8, imediato);
-    else irCam(tl, cDcm.clone().add(new THREE.Vector3(0.02, -0.21, 0.44)), cDcm, 1.8, imediato);
+    const vBcm = () => irCam(tl, cBcm.clone().add(new THREE.Vector3(0.03, 0.17, 0.27)), cBcm, p < 0 ? 6 : 3.5, false, 'sine.inOut');
+    if (p < 0) { irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true); vBcm(); }   // um movimento só, desde a entrada
+    else if (p === 0 && ultimo === 1) vBcm();                                          // voltou do DCM
+    else if (p === 1) irCam(tl, cDcm.clone().add(new THREE.Vector3(0.02, -0.21, 0.44)), cDcm, 4, imediato, 'sine.inOut');
+    ultimo = p;
   };
   tl.atualizar = () => olhar(tl);
   return tl;
@@ -144,8 +147,10 @@ export function telaDCM() {
           .to(r.material, { opacity: alvo, duration: D(0.5) }, '<');
       }
     });
-    if (p < 0) irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
-    else irCam(tl, centro.clone().add(new THREE.Vector3(0.02, -0.22, 0.46)), centro.clone().add(new THREE.Vector3(0, -0.004, 0)), 1.8, imediato);
+    if (p < 0) {
+      irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true);
+      irCam(tl, centro.clone().add(new THREE.Vector3(0.02, -0.22, 0.46)), centro.clone().add(new THREE.Vector3(0, -0.004, 0)), 6, false, 'sine.inOut');
+    }
   };
   tl.atualizar = () => { rotulos.forEach((r) => r.quaternion.copy(tl.camera.quaternion)); olhar(tl); };
   return tl;

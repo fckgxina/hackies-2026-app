@@ -133,8 +133,7 @@ export function telaOQueFalta() {
   });
   tl.alcas = [{ alvo: papeis[0], rotulo: 'próximo passo', de: -1, ate: -1, margem: 4 }];
   tl.estado = (p, imediato) => {
-    if (p < 0) irCam(tl, V(0.4, 2.0, 2.6), V(0.9, 0.2, -5.0), 0, true);
-    else irCam(tl, V(0.8, 3.4, 4.4), V(1.2, 0.6, -8.0), 2.2, imediato);
+    if (p < 0) { irCam(tl, V(0.4, 2.0, 2.6), V(0.9, 0.2, -5.0), 0, true); irCam(tl, V(0.8, 3.4, 4.4), V(1.2, 0.6, -8.0), 10, false, 'sine.inOut'); }
   };
   tl.atualizar = (dt, t) => {
     oc.atualizar(t);
@@ -189,8 +188,7 @@ export function telaPerguntas() {
   }
   tl.estado = (p, imediato) => {
     if (p < 0 && imediato) perguntasEmLaco();   // ao entrar na tela; continua rodando quando aparecem os nomes
-    if (p < 0) irCam(tl, V(0, 1.25, 6), V(0, 3.0, -20), imediato ? 0 : 2.0, imediato);
-    else irCam(tl, V(0, 1.6, 6), V(0, 2.7, -20), 3.0, imediato, 'power2.inOut');
+    if (p < 0) { irCam(tl, V(0, 1.25, 6), V(0, 3.0, -20), 0, true); irCam(tl, V(0, 1.6, 6), V(0, 2.7, -20), 12, false, 'sine.inOut'); }
   };
   tl.sair = () => fila?.kill();
   tl.atualizar = (dt, t) => {
