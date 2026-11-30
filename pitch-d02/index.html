@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D02 — 600 V → 15 V</title>
+<!--
+  Pitch do Desafio D02 (HackIES 2026). Roteiro: latex/roteiro-pitch/ (13 telas, 5 min).
+  Roda SEM INTERNET: bibliotecas em ../vendor/ e modelo em ../assets/3d/e13/.
+  Abrir:  python -m http.server 5173 --directory app-web   →   http://localhost:5173/pitch-d02/
+  Clique: metade direita da tela avança · metade esquerda (ou botão direito do mouse) volta.
+  Teclas: → espaço Enter avançam · ← volta · F tela cheia · N notas do apresentador
+          R recomeça a tela · 1–9, 0 (10), - (11), = (12) pulam para a tela. Sem contador nem alças na tela (o número está nas notas).
+  Layout: texto sempre na coluna da esquerda; o 3D desenha à direita (setViewOffset). Nada de figura por cima de texto.
+-->
+<script type="importmap">{"imports":{
+  "three":"../vendor/three@0.170.0/build/three.module.js",
+  "three/addons/":"../vendor/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../vendor/@fontsource/inter-tight@5.3.0/300.css">
+<link rel="stylesheet" href="../vendor/@fontsource/inter-tight@5.3.0/400.css">
+<link rel="stylesheet" href="../vendor/@fontsource/inter-tight@5.3.0/500.css">
+<link rel="stylesheet" href="../vendor/@fontsource/geist-mono@5.3.0/400.css">
+<link rel="stylesheet" href="estilo.css?v=5">
+<script src="../vendor/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="../vendor/gsap@3.15.1/dist/CustomEase.min.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="camada"></div>
+<svg id="alcas" aria-hidden="true"></svg>
+<div id="hud">
+  <span id="hud-cena">[ 01 / 13 ]</span><span id="hud-nome"></span>
+</div>
+<div id="notas" hidden></div>
+<div id="carga"><div class="carga-num">0</div><div class="carga-rot">[ preparando os mundos ]</div></div>
+<script type="module" src="js/principal.js?v=6"></script>
+</body>
+</html>
