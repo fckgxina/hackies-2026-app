@@ -1,6 +1,6 @@
-/* Penúltima tela: a garrafa inteira aberta para explorar ao vivo. Arrastar gira, a roda aproxima, o botão direito
- * arrasta; clicar numa peça acende só ela e a coluna diz o que ela é e o que faz. Nesta tela o mouse não navega:
- * → e ← (ou o passador) continuam funcionando. As descrições vêm dos dados do modelo (rovbottle/config/dados_tecnicos.py,
+/* Penúltima tela: a garrafa inteira aberta para explorar ao vivo. Arrastar gira e a roda aproxima; clicar numa peça
+ * acende só ela e a coluna diz o que ela é e o que faz. Clicar fora da garrafa navega como nas outras telas
+ * (direita avança, esquerda volta), o botão direito volta, e as setas e o passador continuam funcionando. As descrições vêm dos dados do modelo (rovbottle/config/dados_tecnicos.py,
  * montagem/detalhe_e11.py) e das decisões DEC-002 a DEC-008; o que é ilustrativo no modelo está dito como tal. */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -58,10 +58,9 @@ const CONTEINERES = ['tubo', 'tampa', 'tampacega', 'geral'];   // só são escol
 export function telaExplorar() {
   const tl = novaTela({
     tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: 0, interativa: true,
-    notas: 'Tela livre: arraste para girar, use a roda para aproximar e o botão direito para arrastar. Clique numa peça para acendê-la e ver o que ela é; clique fora para voltar à garrafa inteira. Nesta tela o clique não muda de tela: use → para seguir.',
-    html: `<div class="coluna"><div class="t titulo" data-p="-1">explore a garrafa.</div>
-      <div class="t item destaque" data-p="-1" id="explorar-info"></div>
-      <div class="t item" data-p="-1" data-d="300"><span class="tag" style="margin:0">[ arraste para girar · roda aproxima · clique numa peça · → continua ]</span></div></div>`,
+    notas: 'Tela livre: arraste para girar e use a roda para aproximar. Clique numa peça para acendê-la e mostrar o que ela é. Clique fora da garrafa para navegar como nas outras telas (direita avança, esquerda volta); o botão direito e as setas também funcionam.',
+    html: `<div class="coluna"><div class="t titulo" data-p="-1">a garrafa, aberta.</div>
+      <div class="t item destaque" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
   });
   fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.35);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
@@ -72,9 +71,8 @@ export function telaExplorar() {
   const mostrarInfo = (cat) => {
     const el = info(); if (!el) return;
     const i = cat && INFO[cat];
-    el.innerHTML = i
-      ? `<b>${i.nome}</b><br><span style="opacity:.8">o que é:</span> ${i.e}<br><span style="opacity:.8">o que faz:</span> ${i.faz}<span class="tag">[ ${i.tag} ]</span>`
-      : 'a garrafa inteira, aberta: o tubo e as tampas em raio-x, as peças por dentro em cor real. <b>clique numa peça</b> para ver o que ela é e o que faz.';
+    el.innerHTML = i ? `<b>${i.nome}</b><br><span style="opacity:.8">o que é:</span> ${i.e}<br><span style="opacity:.8">o que faz:</span> ${i.faz}<span class="tag">[ ${i.tag} ]</span>` : '';
+    el.style.display = i ? '' : 'none';
   };
   const escolher = (cat) => {
     if (!g) return;
@@ -93,22 +91,27 @@ export function telaExplorar() {
     controles = new OrbitControls(tl.camera, canvas);
     controles.enableDamping = true; controles.dampingFactor = 0.08;
     controles.minDistance = 0.12; controles.maxDistance = 1.6;
+    controles.enablePan = false;   // o botão direito fica para voltar, como nas outras telas
     controles.target.copy(VISTA_GERAL.alvo);
     controles.enabled = false;
-    // clique (sem arrastar) escolhe a peça
+    // clique sem arrastar: na garrafa, escolhe a peça; fora dela, navega como nas outras telas
+    // (metade direita avança, metade esquerda volta); o botão direito volta. Arrastar só gira.
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     let ini = null;
-    canvas.addEventListener('pointerdown', (ev) => { if (controles.enabled && ev.button === 0) ini = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+    canvas.addEventListener('pointerdown', (ev) => { if (controles.enabled) ini = { x: ev.clientX, y: ev.clientY, t: performance.now(), b: ev.button }; });
     canvas.addEventListener('pointerup', (ev) => {
-      if (!controles.enabled || !ini || ev.button !== 0) return;
+      if (!controles.enabled || !ini || ev.button !== ini.b) return;
       const arrastou = Math.hypot(ev.clientX - ini.x, ev.clientY - ini.y) > 6 || performance.now() - ini.t > 450;
       ini = null;
       if (arrastou) return;
+      if (ev.button === 2) { tl.navegar?.voltar(); return; }
+      if (ev.button !== 0) return;
       ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
       ray.setFromCamera(ndc, tl.camera);
       const hits = ray.intersectObjects(g.malhas, false);
+      if (!hits.length) { if (ev.clientX < innerWidth / 2) tl.navegar?.voltar(); else tl.navegar?.avancar(); return; }
       const dentro = hits.find((h) => !CONTEINERES.includes(h.object.userData.cat));
-      escolher((dentro || hits[0])?.object.userData.cat || null);
+      escolher((dentro || hits[0]).object.userData.cat);
     });
   };
   tl.estado = () => {

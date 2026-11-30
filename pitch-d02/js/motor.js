@@ -126,6 +126,7 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     tela.dom.className = `tela${tela.tema ? ` tema-${tela.tema}` : ''}`; tela.dom.innerHTML = tela.html || ''; tela.dom.style.display = 'none';
     camada.appendChild(tela.dom);
     tela.alcas = tela.alcas || [];
+    tela.navegar = { avancar: () => avancar(), voltar: () => voltar() };   // para telas interativas que tratam o próprio clique
     telas.push(tela);
   }
 
