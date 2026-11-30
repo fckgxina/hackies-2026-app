@@ -131,12 +131,16 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
   }
 
   // ---------------------------------------------------------------- texto por passo (data-p, data-ate, data-d)
+  // itens que entram no mesmo passo aparecem um de cada vez, no ritmo da tela (o título vem junto com o primeiro)
   function aplicarTexto(tela, p, entrando) {
+    const ritmo = (tela.ritmo ?? RITMO) * 1000;
+    let k = 0;
     tela.dom.querySelectorAll('.t').forEach((el) => {
       const de = Number(el.dataset.p ?? -1), ate = el.dataset.ate !== undefined ? Number(el.dataset.ate) : 1e9;
       const ligado = p >= de && p <= ate;
-      const atraso = Number(el.dataset.d || 0) + (entrando ? 350 : 0);
       if (ligado && !el.classList.contains('on')) {
+        const vez = el.classList.contains('titulo') ? 0 : k++;
+        const atraso = Number(el.dataset.d || 0) + (entrando ? 350 : 0) + vez * ritmo;
         el.classList.remove('sai'); el.style.transitionDelay = `${atraso}ms`;
         setTimeout(() => el.classList.add('on'), 16);
       } else if (!ligado && el.classList.contains('on')) {
@@ -237,9 +241,9 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     if (de && de !== telas[atual]) { de.dom.style.display = 'none'; de.sair?.(); }
   }
   // Passos automáticos (pedido do usuário): dentro de uma tela, o que vinha por clique aparece sozinho a cada `ritmo`
-  // segundos (padrão 1,5; o primeiro espera o fim da transição). O clique, as setas e o passador só trocam de tela. A tela interativa (garrafa aberta)
+  // segundos (padrão 0,8, em cascata; o primeiro espera o fim da transição). O clique, as setas e o passador só trocam de tela. A tela interativa (garrafa aberta)
   // continua passo a passo no clique: cada clique vai para a próxima peça.
-  const RITMO = 1.5;
+  const RITMO = 0.8;   // cascata natural: cada item entra logo depois de o anterior aparecer
   let autoT = null;
   function passoSeguinte() {
     const tl = telas[atual];
@@ -253,7 +257,9 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     clearTimeout(autoT); autoT = null;
     const tl = telas[atual];
     if (!tl || tl.interativa || passo >= (tl.passos || 0) - 1 || pedeClique(tl, passo + 1)) return;
-    autoT = setTimeout(() => { if (passoSeguinte()) agendar(); }, ((tl.ritmo ?? RITMO) + (primeiro ? 0.8 : 0)) * 1000);
+    // o passo seguinte espera o último item deste passo aparecer
+    const itens = [...tl.dom.querySelectorAll('.t:not(.titulo)')].filter((el) => Number(el.dataset.p ?? -1) === passo).length;
+    autoT = setTimeout(() => { if (passoSeguinte()) agendar(); }, ((tl.ritmo ?? RITMO) * Math.max(1, itens) + (primeiro ? 0.8 : 0)) * 1000);
   }
   function avancar() {
     const tl = telas[atual];
