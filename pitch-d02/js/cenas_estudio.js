@@ -388,6 +388,7 @@ export function telaComparacao() {
 // ============================================================ 10. por dentro da garrafa: abre só pela tampa de serviço
 // suavização 0→1 entre a e b (smootherstep)
 const CAM_DENTRO = V(0.30, 0.40, 1.62), ALVO_DENTRO = V(0.30, -0.02, 0);
+const CAM_TAMPA = V(0.66, 0.14, 0.50), ALVO_TAMPA = V(0.18, -0.005, 0.04), GIRO_DENTRO = 0.014;   // rad/s
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
@@ -442,16 +443,22 @@ export function telaPorDentro() {
     await pegar();
   };
   const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(false); g.raiz.rotation.set(0, 0, 0); abrir(0); };
-  tl.entrar = () => { pegar(); };
-  tl.sair = () => abrir(0);   // a garrafa é compartilhada com outras telas: volta fechada
+  let giro = 0;   // segundos nesta tela: a garrafa gira devagar para a esquerda, e a tampa de serviço vai virando para o público
+  tl.entrar = () => { giro = 0; pegar(); };
+  let ateTampa = null;   // ida até a tampa, agendada para depois de fechar: cancelada ao sair ou voltar
+  tl.sair = () => { ateTampa?.kill(); ateTampa = null; abrir(0); };   // a garrafa é compartilhada com outras telas: volta fechada
   const est = { e: 0 };
   tl.estado = (p, imediato) => {
     gsap.killTweensOf(est);
     gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 3.0 : 2.4), ease: 'none' });
-    // um enquadramento só, fixo, que cabe a garrafa fechada e aberta (o conjunto sai pela direita, até x ≈ 0,75 m)
-    irCam(tl, CAM_DENTRO, ALVO_DENTRO, 0, true);
+    ateTampa?.kill(); ateTampa = null;
+    // abre e fecha no enquadramento geral (cabe a garrafa fechada e aberta); depois de fechar, a câmera vai devagar até a tampa
+    if (p < 0) irCam(tl, CAM_DENTRO, ALVO_DENTRO, 0, true);
+    else if (p === 0) irCam(tl, CAM_DENTRO, ALVO_DENTRO, imediato ? 0 : 2.4, imediato, 'sine.inOut');
+    else ateTampa = gsap.delayedCall(imediato ? 0 : D(2.0), () => irCam(tl, CAM_TAMPA, ALVO_TAMPA, imediato ? 0 : 5, imediato, 'sine.inOut'));
   };
-  tl.atualizar = () => { if (g) g.raiz.rotation.set(0, 0, 0); abrir(est.e); olhar(tl); };
+  // a orientação é desta tela, a cada quadro (a comparação gira a mesma garrafa): tampa de serviço à direita, girando devagar para a esquerda
+  tl.atualizar = (dt) => { giro += dt || 0; if (g) g.raiz.rotation.set(0, -GIRO_DENTRO * Math.min(giro, 30), 0); abrir(est.e); olhar(tl); };
   return tl;
 }
 
