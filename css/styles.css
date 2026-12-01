@@ -1,75 +1,45 @@
-/* HackIES 2026 · Gestão do Projeto — estilo base (claro/escuro) */
-/* Paleta "Alta tensão" — grafite industrial + âmbar de energia (ver DESIGN.md §5).
+/* HackIES 2026 · Gestão do Projeto — estilo base (escuro, preto e azul) */
+/* Paleta "Fundo do mar" (01/12/2026) — preto e azul, a mesma do pitch (pitch-d02: fundo #0b0d10, azul #2a78d6).
+   Sempre escura, como a apresentação (ver DESIGN.md §5).
    --accent        preenchimento de ação (botões, item ativo, marca) — sempre com --accent-ink por cima
-   --accent-text   ação como TEXTO/contorno (links, aba ativa, foco) — contraste ≥ 4,5:1
-   Estados: atenção = laranja, sério = rosa, crítico = vermelho, info = azul (o âmbar é só ação). */
+   --accent-text   ação como TEXTO/contorno (links, aba ativa, foco) — contraste ≥ 4,5:1 sobre as superfícies
+   Estados: atenção = laranja, sério = rosa, crítico = vermelho, info = ciano (o azul é só ação). */
 :root {
-  --bg: #f4f4f5;
-  --surface: #ffffff;
-  --surface-2: #fafafa;
-  --surface-3: #ededef;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --text: #18181b;
-  --text-2: #52525b;
-  --text-3: #6b6b73;
-  --accent: #f5b301;
-  --accent-hover: #e0a200;
-  --accent-ink: #1a1300;
-  --accent-text: #8a5a00;
-  --accent-soft: #fdf3d0;
-  --accent-soft-text: #7a4f00;
-  --focus: #8a5a00;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --good: #0ca30c;      --good-ink: #087a08;      --good-soft: #e7f6e7;
-  --warning: #f97316;   --warning-ink: #a34a07;   --warning-soft: #fdeedc;
-  --serious: #e11d48;   --serious-ink: #be123c;   --serious-soft: #fde7ec;
-  --critical: #d03b3b;  --critical-ink: #b42323;  --critical-soft: #fbe7e7;
-  --info: #2a78d6;      --info-ink: #1d5fb0;      --info-soft: #e7f0fb;
-  --muted-soft: #ededef;
+  --bg: #0b0d10;
+  --surface: #13161b;
+  --surface-2: #181c22;
+  --surface-3: #20252d;
+  --border: #252b34;
+  --border-strong: #3a4250;
+  --text: #eceef1;
+  --text-2: #a9b0bb;
+  --text-3: #8a929e;
+  --accent: #2a78d6;
+  --accent-hover: #3987e5;
+  --accent-ink: #ffffff;
+  --accent-text: #7fb5f2;
+  --accent-soft: #11233a;
+  --accent-soft-text: #9cc7f5;
+  --focus: #7fb5f2;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --good: #22a83a;      --good-ink: #5fd35f;      --good-soft: #13291a;
+  --warning: #fb923c;   --warning-ink: #fb923c;   --warning-soft: #33200f;
+  --serious: #fb7185;   --serious-ink: #fb7185;   --serious-soft: #35171e;
+  --critical: #d03b3b;  --critical-ink: #f87171;  --critical-soft: #34181b;
+  --info: #22b8cf;      --info-ink: #67d4e6;      --info-soft: #0f2a31;
+  --muted-soft: #1d2229;
   --radius: 10px;
   --radius-sm: 7px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .07);
-  --shadow-lg: 0 12px 32px rgba(16, 24, 40, .18);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .55);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --sidebar-w: 236px;
   /* Escala de espaçamento (base 4). Use somente estes valores. */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
   --h-control: 36px; /* altura única de campos, seletores e botões */
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111113;
-    --surface: #1a1a1d;
-    --surface-2: #202024;
-    --surface-3: #2a2a2f;
-    --border: #2c2c31;
-    --border-strong: #4a4a52;
-    --text: #ededee;
-    --text-2: #a8a8ad;
-    --text-3: #8b8b92;
-    --accent: #f5b301;
-    --accent-hover: #ffc42e;
-    --accent-ink: #1a1300;
-    --accent-text: #f5b301;
-    --accent-soft: #2e2508;
-    --accent-soft-text: #f5b301;
-    --focus: #f5b301;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --good-ink: #5fd35f;      --good-soft: #16301a;
-    --warning: #fb923c;       --warning-ink: #fb923c;   --warning-soft: #3a2210;
-    --serious: #fb7185;       --serious-ink: #fb7185;   --serious-soft: #3b1820;
-    --critical-ink: #f87171;  --critical-soft: #3a1b1d;
-    --info-ink: #8cc4ff;      --info-soft: #16263b;
-    --muted-soft: #26262b;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3);
-    --shadow-lg: 0 12px 32px rgba(0, 0, 0, .5);
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -102,12 +72,14 @@ small { font-size: 12px; }
 .gate-card ol { padding-left: 20px; color: var(--text-2); }
 .gate-card ol li { margin-bottom: 6px; }
 .gate-card code { font-family: var(--mono); font-size: 12.5px; background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
-.gate-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.gate-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 20px; }
+.gate-logo { display: block; width: 168px; height: auto; }
 
 /* ---------- layout ---------- */
 .shell { display: flex; min-height: 100vh; }
 .sidebar { width: var(--sidebar-w); flex: none; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-.brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 14px; }
+.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px 16px 14px; }
+.brand-logo { display: block; width: 116px; height: auto; transform-origin: left top; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
 .brand-mark { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
 .brand-mark svg { width: 18px; height: 18px; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
@@ -418,7 +390,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .prose { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
 
 /* ---------- modal ---------- */
-.modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(10, 14, 22, .5); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
 .modal { width: 100%; max-width: 640px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; max-height: calc(100vh - 32px); border: 1px solid var(--border); }
 .modal-sm { max-width: 420px; }
 .modal-lg { max-width: 920px; }
@@ -454,6 +426,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shell::before { content: ""; position: fixed; left: 64px; top: 0; bottom: 0; width: 1px; background: var(--border); z-index: 49; }
   .nav a { padding: 9px 13px; white-space: nowrap; }
   .brand { white-space: nowrap; }
+  .sidebar:not(:hover):not(:focus-within) .brand-logo { transform: scale(.38) translateY(58px); }
   .sidebar .brand-text, .sidebar .nav a > span, .sidebar .nav a > .ic.muted, .sidebar .sidebar-foot .chip > span { opacity: 0; transition: opacity .12s; }
   .sidebar:hover .brand-text, .sidebar:hover .nav a > span, .sidebar:hover .nav a > .ic.muted, .sidebar:hover .sidebar-foot .chip > span,
   .sidebar:focus-within .brand-text, .sidebar:focus-within .nav a > span, .sidebar:focus-within .nav a > .ic.muted, .sidebar:focus-within .sidebar-foot .chip > span { opacity: 1; transition-delay: .06s; }
@@ -471,7 +444,7 @@ html { accent-color: var(--accent); caret-color: var(--focus); scrollbar-color: 
   .only-mobile { display: inline-grid !important; }
   .sidebar { position: fixed; left: 0; top: 0; z-index: 60; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow-lg); }
   .sidebar.open { transform: none; }
-  .sidebar-scrim { position: fixed; inset: 0; background: rgba(10, 14, 22, .45); z-index: 55; }
+  .sidebar-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 55; }
   .topbar { padding: 10px 16px; }
   .view { padding: 16px 16px 40px; }
   .banner { padding: 8px 16px; }
@@ -494,8 +467,14 @@ html { accent-color: var(--accent); caret-color: var(--focus); scrollbar-color: 
   .card, .table-wrap, .kpi { box-shadow: none; }
 }
 
-/* ---------- Apresentação: peças do visualizador 3D (.v3d-*, usadas por js/viewer3d/apresentacao-garrafa.js) ---------- */
-.apr { display: flex; flex-direction: column; gap: var(--s4); }
+/* ---------- Apresentação (aba): área vazia com tela cheia (17/11/2026) ---------- */
+.apr-palco { position: relative; height: calc(100vh - 110px); min-height: 360px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: radial-gradient(ellipse at 50% 40%, var(--surface) 0%, var(--surface-2) 75%); }
+.apr-acoes { position: absolute; top: var(--s3); right: var(--s3); z-index: 2; display: flex; gap: var(--s2); }
+.apr-pitch { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #0b0d10; }
+.apr-palco.apr-max { position: fixed; inset: 0; z-index: 1000; height: 100vh; height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+body.apr-max-aberto { overflow: hidden; }
+
+/* ---------- peças do visualizador 3D (.v3d-*, usadas por js/viewer3d/apresentacao-garrafa.js, fora de uso na aba) ---------- */
 .v3d { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; position: relative; }
 .v3d .ic { width: 16px; height: 16px; }
 .v3d-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); background: var(--surface); }

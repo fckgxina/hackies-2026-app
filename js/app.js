@@ -113,6 +113,7 @@
     { route: '', label: 'Visão geral', icon: 'home', view: 'dashboard' },
     { route: 'solicitacoes', label: 'Solicitações', icon: 'inbox', view: 'solicitacoes' },
     { route: 'gastos', label: 'Gastos do projeto', icon: 'wallet', view: 'gastos' },
+    { route: 'custos', label: 'Custo da garrafa', icon: 'wallet', view: 'custos' },
     { route: 'documentos', label: 'Documentos', icon: 'file', view: 'documentos' },
     { route: 'entregaveis', label: 'Entregáveis', icon: 'flag', view: 'entregaveis' },
     { sep: true },
@@ -176,8 +177,8 @@
     g.innerHTML = html;
     return g;
   }
-  const brandHTML = `<div class="gate-brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M13 4 7 13h4l-1 7 6-9h-4z" fill="currentColor"/></svg></span>
-    <span class="brand-text"><b>HackIES 2026</b><small>Gestão do projeto · D02</small></span></div>`;
+  const brandHTML = `<div class="gate-brand"><img class="gate-logo" src="img/logo-hackies-2026-branca.png" alt="HackIES 2026" width="583" height="240">
+    <span class="brand-text"><small>Gestão do projeto · D02</small></span></div>`;
 
   function setupScreen() {
     const g = gate(`<div class="gate-card wide">${brandHTML}

@@ -21,7 +21,7 @@ Regras:
 4. As larguras são medidas na **área de conteúdo** (*container query* em `.view`), não na janela, porque o menu lateral ocupa espaço.
 5. Cards da mesma fileira têm **a mesma altura**.
 
-Contagens atuais: Visão geral com 6 atalhos (`cols-6`), 4 indicadores (`cols-4`) e painéis em `cols-2`. Solicitações com 6 indicadores (`cols-6`). Gastos com 8 indicadores (`cols-4`), análise por item em `cols-3`, orçamento em `cols-4` e compras em `cols-2` (5 cards: o último ocupa a linha). Documentos com 4 indicadores (`cols-4`), barra de categorias e lista subdividida por categoria. Entregáveis em `cols-3` (cards com rodapé alinhado: andamento das solicitações + ações).
+Contagens atuais: Visão geral com 6 atalhos (`cols-6`), 4 indicadores (`cols-4`) e painéis em `cols-2`. Solicitações com 6 indicadores (`cols-6`). Gastos com 8 indicadores (`cols-4`), análise por item em `cols-3`, orçamento em `cols-4` e compras em `cols-2` (5 cards: o último ocupa a linha). Documentos com 4 indicadores (`cols-4`), barra de categorias e lista subdividida por categoria. Entregáveis em `cols-3` (cards com rodapé alinhado: andamento das solicitações + ações). Custo da garrafa com 4 indicadores (`cols-4`), 2 painéis (`cols-2`) e a tabela da lista de materiais.
 
 ## 2. Anatomia dos componentes
 
@@ -61,23 +61,24 @@ Use somente a escala de base 4: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5`
   - detalhes: 12–12,5 px.
 - Valores e datas usam números tabulares (`.num`).
 
-## 5. Cor — paleta "Alta tensão" (escolhida em 11/11/2026)
+## 5. Cor — paleta "Fundo do mar" (desde 01/12/2026; substitui a "Alta tensão")
 
-Grafite industrial com **âmbar de energia**. O âmbar é **exclusivo da ação**: botões principais, item ativo do menu, marca, foco e links. Os tokens ficam em `css/styles.css`, em `:root` para o modo claro e em `prefers-color-scheme: dark` para o escuro.
+Preto e azul, **a mesma identidade do pitch** (`pitch-d02`: fundo #0b0d10, azul #2a78d6), a pedido de Willyans Chen em 01/12/2026. O site é **sempre escuro**. O azul é **exclusivo da ação**: botões principais, item ativo do menu, foco e links. Os tokens ficam em `:root`, em `css/styles.css`.
 
-| Papel | Claro | Escuro | Regra |
-|---|---|---|---|
-| Fundo / card | #f4f4f5 / #ffffff | #111113 / #1a1a1d | — |
-| Texto / secundário / auxiliar | #18181b / #52525b / #6b6b73 | #ededee / #a8a8ad / #8b8b92 | ≥ 4,5:1 |
-| `--accent` (preenchimento de ação) | #f5b301 | #f5b301 | sempre com `--accent-ink` (#1a1300) por cima |
-| `--accent-text` (ação como texto, foco) | #8a5a00 | #f5b301 | nunca use `--accent` como cor de texto |
-| Atenção | laranja #a34a07 | #fb923c | não usa âmbar, para não confundir com ação |
-| Sério / crítico | #be123c / #b42323 | #fb7185 / #f87171 | — |
-| Informação / sucesso | #1d5fb0 / #087a08 | #8cc4ff / #5fd35f | — |
+| Papel | Valor | Regra |
+|---|---|---|
+| Fundo / card / card elevado | #0b0d10 / #13161b / #181c22 | — |
+| Texto / secundário / auxiliar | #eceef1 / #a9b0bb / #8a929e | ≥ 4,5:1 sobre os cards |
+| `--accent` (preenchimento de ação) | #2a78d6 | sempre com `--accent-ink` (#ffffff) por cima (4,6:1) |
+| `--accent-text` (ação como texto, foco) | #7fb5f2 | nunca use `--accent` como cor de texto |
+| Atenção | #fb923c | — |
+| Sério / crítico | #fb7185 / #f87171 | — |
+| Informação / sucesso | ciano #67d4e6 / #5fd35f | a informação é ciano para não se confundir com a ação azul |
 
-- **Contraste verificado nos dois modos:** 736 textos em 12 telas, 0 falhas. Texto ≥ 4,5:1; ícones e foco ≥ 3:1.
+- **Marca:** a logo branca da HackIES 2026 (`img/logo-hackies-2026-branca.png`) no menu lateral e na tela de entrada. Com o menu recolhido (64 px), ela encolhe por escala, sem mudar o layout.
 - **Estados:** sempre com texto ou ícone, nunca só a cor.
-- **Gráficos:** séries com paleta validada (`dataviz`), azul #2a78d6 e laranja #eb6834 no tema claro, e azul #3987e5 e laranja #d95926 no escuro.
+- **Gráficos:** azul #3987e5 e laranja #d95926.
+- **Contraste:** os pares principais foram calculados (texto, ação e ação como texto acima de 4,5:1); a varredura completa das telas da seção 6 ainda precisa ser refeita com a paleta nova.
 
 ## 5.1 Menu lateral
 
@@ -89,4 +90,4 @@ Grafite industrial com **âmbar de energia**. O âmbar é **exclusivo da ação*
 
 ## 6. Verificação obrigatória
 
-Antes de publicar, rode as checagens de alinhamento, responsividade e contraste no console da aplicação. Use pelo menos 1920, 1366 e 1024 px (PC), 768 px (tablet) e 414 e 360 px (celular), nos modos claro e escuro. O script percorre todas as rotas, mede cada fileira de `.cards` e acusa sobra à direita, alturas diferentes, título e detalhe na mesma linha e rolagem horizontal. O resultado precisa ser **zero problemas**.
+Antes de publicar, rode as checagens de alinhamento, responsividade e contraste no console da aplicação. Use pelo menos 1920, 1366 e 1024 px (PC), 768 px (tablet) e 414 e 360 px (celular), no modo escuro (único desde 01/12/2026). O script percorre todas as rotas, mede cada fileira de `.cards` e acusa sobra à direita, alturas diferentes, título e detalhe na mesma linha e rolagem horizontal. O resultado precisa ser **zero problemas**.

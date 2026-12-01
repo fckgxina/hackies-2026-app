@@ -44,7 +44,7 @@ export function telaDesafio() {
 // ============================================================ a solução (pedido do usuário, 01/12/2026): logo depois do desafio,
 // o mesmo diagrama da tela final, montado por etapas, com uma legenda por etapa, na cor do seu trecho
 const LEGENDAS = [
-  [1, '#f7c95c', 'proteção', 'fusível por módulo, filtro EMI e pré-carga na entrada de 600 V.'],
+  [1, '#f7c95c', 'proteção', 'fusível por módulo e filtro EMI na entrada de 600 V; a partida suave é a do próprio BCM.'],
   [2, '#f7c95c', '2 BCM', 'em paralelo: baixam a tensão 16 vezes e isolam a alta tensão do resto da garrafa.'],
   [3, '#7fb5f2', 'barramento', '37,1 V e 43,9 A entre os dois estágios.'],
   [4, '#7fb5f2', '6 DCM', 'em paralelo: regulam os 15 V e dividem os 100 A, 16,7 A cada.'],
@@ -55,7 +55,7 @@ export function telaSolucao() {
     `<div class="leg" style="--i:${i}; --c:${cor}"><div class="leg-nome">${String(i).padStart(2, '0')} · ${nome}</div><div class="leg-txt">${txt}</div></div>`).join('');
   const tl = novaTela({
     nome: 'A solução', tempo: '0:30', passos: 0, desloc: 0, tema: 'escuro',
-    notas: '<i>Esta é a nossa solução, em dois estágios. A energia entra em 600 volts e passa pela proteção: um fusível por módulo, o filtro EMI e a pré-carga. Depois, dois BCMs em paralelo baixam a tensão dezesseis vezes e isolam a alta tensão do resto da garrafa. No barramento ficam 37,1 volts e cerca de 44 ampères. Seis DCMs em paralelo regulam os 15 volts e dividem os 100 ampères, 16,7 cada. Na saída: 15 volts, 100 ampères, 1.500 watts para o ROV. Nas próximas telas, cada estágio em detalhe.</i> O diagrama é o da Figura 3 do documento de ideação (elaborada pela equipe); entra por etapas, da esquerda para a direita, sem clique.',
+    notas: '<i>Esta é a nossa solução, em dois estágios. A energia entra em 600 volts e passa pela proteção: um fusível por módulo e o filtro EMI; a partida suave é a do próprio BCM, sem circuito externo. Depois, dois BCMs em paralelo baixam a tensão dezesseis vezes e isolam a alta tensão do resto da garrafa. No barramento ficam 37,1 volts e cerca de 44 ampères. Seis DCMs em paralelo regulam os 15 volts e dividem os 100 ampères, 16,7 cada. Na saída: 15 volts, 100 ampères, 1.500 watts para o ROV. Nas próximas telas, cada estágio em detalhe.</i> O diagrama é o da Figura 3 do documento de ideação (elaborada pela equipe); entra por etapas, da esquerda para a direita, sem clique.',
     html: `
       <div class="t titulo-livre" data-p="-1">a solução.<div class="tag">[ 2 BCM em paralelo + 6 DCM em arranjo · DEC-006 ]</div></div>
       <div class="t claro solucao" data-p="-1" data-d="200">${DIAGRAMA}<div class="legendas">${legendas}</div></div>`,

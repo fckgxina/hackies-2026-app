@@ -350,6 +350,41 @@ export function telaCustos() {
   return tl;
 }
 
+// ============================================================ comparação com o produto de mercado (pedido do usuário, 01/12/2026):
+// logo depois dos custos. A nossa coluna em destaque; cada número com a origem. A OTPS (Blue Robotics/Outland) é o
+// invólucro comercial mais parecido (400 V → 15 V, 1 kW, tubo de 3″, US$ 5.000), dados da página do produto.
+const cmp = (k, a, b, cab = false) => `<span class="cmp${cab ? ' cmp-cab' : ''}"><span class="cmp-k">${k}</span><span class="cmp-a">${a}</span><span class="cmp-b">${b}</span></span>`;
+export function telaComparacao() {
+  const tl = novaTela({
+    tema: 'escuro', nome: 'Comparação', tempo: '0:30', passos: 0,
+    notas: '<i>O que existe no mercado de mais parecido é a garrafa da OTPS, vendida pela Blue Robotics: ela recebe 400 volts e entrega 1 quilowatt, cerca de 67 ampères. A nossa recebe os 600 volts do desafio e entrega 1,5 quilowatt, 100 ampères: cinquenta por cento a mais. Se um dos seis DCMs parar, os outros cinco ainda seguram até 107 ampères. Com 600 volts, a corrente no umbilical cai e a perda no cabo fica em cerca de 44 por cento da que seria em 400 volts, para a mesma potência. E, em produção, as peças saem por cerca de 3,32 dólares por watt, contra 5 dólares da garrafa pronta. Resumindo: das duas, só a nossa atende o que a BRS pediu.</i> Para as perguntas: (1) a OTPS é produto pronto, testado e com garantia; a nossa é um conceito. (2) Os 3,32 US$/W são só as peças, em lote de produção (cerca de 50 garrafas), sem montagem, testes, frete nem impostos; numa garrafa só, as peças vão a 6,50 US$/W. (3) A OTPS é menor (tubo de 3″ contra 4″). (4) A redundância da OTPS não é informada na página; não dizer que ela não tem. (5) A perda de 44 % é análise (perda proporcional ao quadrado da corrente, mesmo cabo), não medição.',
+    html: coluna('a nossa, contra a do mercado.', [
+      { html: cmp('', 'garrafa da OTPS', 'nossa garrafa', true), tag: 'OTPS: Blue Robotics / Outland · página do produto' },
+      { html: cmp('entrada', '400 V', '<b>600 V</b>') },
+      { html: cmp('potência', '1,0 kW · ≈ 67 A', '<b>1,5 kW · 100 A</b>') },
+      { html: cmp('se um conversor falha', 'não informado', '<b>segue com até 107 A</b>'), tag: 'cálculo · 5 DCM restantes' },
+      { html: cmp('perda no umbilical', 'referência', '<b>≈ 44 %</b> dela'), tag: 'análise · mesma potência e mesmo cabo' },
+      { html: cmp('custo por watt', 'US$ 5,00 · pronta', '<b>US$ 3,32</b> · peças'), tag: 'estimativa · em produção, sem frete nem impostos' },
+      { html: '<b>só a nossa atende o desafio</b>: 600 V na entrada e 1,5 kW na saída.', destaque: true },
+    ]),
+  });
+  fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.34);
+  tl.cena.add(new THREE.HemisphereLight(0xcfe8ff, 0x0a1218, 1.0));
+  const k1 = new THREE.DirectionalLight(0xffffff, 2.0); k1.position.set(-1, 2, 2); tl.cena.add(k1);
+  const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.2); k2.position.set(2, 1, -1.5); tl.cena.add(k2);
+  let g = null;
+  const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(false); g.explodir(0); g.raiz.rotation.set(0, 0, 0); };
+  tl.montar = async (renderer) => { tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 }); await pegar(); };
+  tl.entrar = () => { pegar(); };
+  tl.estado = (p) => {
+    if (p >= 0) return;   // o texto entra sozinho; a cena não muda
+    irCam(tl, V(-0.04, 0.15, 0.84), V(0.02, 0, 0), 0, true);
+    irCam(tl, V(0.08, 0.11, 0.74), V(0.03, 0, 0), 14, false, 'sine.inOut');
+  };
+  tl.atualizar = (dt, t) => { if (g) g.raiz.rotation.y = 0.35 + t * 0.16; olhar(tl); };
+  return tl;
+}
+
 // ============================================================ 10. por dentro da garrafa: abre só pela tampa de serviço
 // suavização 0→1 entre a e b (smootherstep)
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
