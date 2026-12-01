@@ -5,7 +5,8 @@ import { criarMotor } from './motor.js';
 import { telaAbertura, telaPerguntas } from './cenas_mar.js';
 import { telaDesafio, telaSolucao, telaDoisEstagios, telaDCM } from './cenas_logica.js';
 import { telaExplorar } from './cena_explorar.js';
-import { telaBCM, telaCaminho, telaCustos, telaComparacao, telaPorDentro } from './cenas_estudio.js';
+import { telaBCM, telaCaminho, telaCustos, telaPorDentro } from './cenas_estudio.js';
+// a tela de comparação com a OTPS (telaComparacao, em cenas_estudio.js) saiu a pedido do usuário em 01/12/2026; o código fica guardado
 
 const $ = (s) => document.querySelector(s);
 // as texturas de texto do 3D são desenhadas ao montar as telas: espera as fontes (senão saem na fonte reserva)
@@ -18,7 +19,7 @@ const motor = criarMotor({
     carga.querySelector('.carga-rot').textContent = nome ? `[ preparando · ${nome.toLowerCase()} ]` : '[ pronto ]';
   },
 });
-[telaAbertura, telaDesafio, telaSolucao, telaDoisEstagios, telaBCM, telaDCM, telaCaminho, telaCustos, telaComparacao,
+[telaAbertura, telaDesafio, telaSolucao, telaDoisEstagios, telaBCM, telaDCM, telaCaminho, telaCustos,
   telaPorDentro, telaExplorar, telaPerguntas].forEach((f) => motor.registrar(f()));
 
 try {
