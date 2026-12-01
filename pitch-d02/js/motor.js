@@ -259,7 +259,9 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     if (!tl || tl.interativa || passo >= (tl.passos || 0) - 1 || pedeClique(tl, passo + 1)) return;
     // o passo seguinte espera o último item deste passo aparecer
     const itens = [...tl.dom.querySelectorAll('.t:not(.titulo)')].filter((el) => Number(el.dataset.p ?? -1) === passo).length;
-    autoT = setTimeout(() => { if (passoSeguinte()) agendar(); }, ((tl.ritmo ?? RITMO) * Math.max(1, itens) + (primeiro ? 0.8 : 0)) * 1000);
+    // `espera` da tela: tempo mínimo (s) antes de um passo, para uma animação longa terminar sem pedir clique
+    const minimo = (tl.espera && tl.espera[passo + 1]) || 0;
+    autoT = setTimeout(() => { if (passoSeguinte()) agendar(); }, Math.max(minimo, (tl.ritmo ?? RITMO) * Math.max(1, itens) + (primeiro ? 0.8 : 0)) * 1000);
   }
   function avancar() {
     const tl = telas[atual];

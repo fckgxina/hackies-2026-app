@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { texturaTexto, GLSL_RUIDO, REDUZIR } from './motor.js';
 import { novaTela, irCam, olhar, V, D, coluna, fundoEstudio } from './comum.js';
-import { instanciaGarrafa, garrafaCompartilhada, ambienteEstudio, CAMINHO, pecaReal, garrafaAberta, VISTA_GERAL, BCMS, DCMS } from './garrafa.js';
+import { instanciaGarrafa, garrafaCompartilhada, ambienteEstudio, B, pecaReal, garrafaAberta, VISTA_GERAL, BCMS, DCMS } from './garrafa.js';
 
 const { gsap } = window;
 
@@ -138,7 +138,7 @@ export function telaBarramento() {
 export function telaCaminho() {
   const tl = novaTela({
     tema: 'escuro', nome: 'O caminho', tempo: '0:20', passos: 2,
-    notas: '<i>Resumindo o caminho: entram 600 volts e 2,8 ampères pela tampa de serviço. (clique) Os BCMs transformam isso em 37,5 volts e 44 ampères. (clique) Os seis DCMs entregam 15 volts e 100 ampères no conector do ROV. A corrente sobe à medida que a tensão cai: por isso a saída usa barras de cobre e conectores de 250 ampères.</i>',
+    notas: '<i>Resumindo o caminho: entram 600 volts e 2,8 ampères pela tampa de serviço. (clique) A corrente se divide entre os dois BCMs, em paralelo, e eles transformam isso em 37,5 volts e 44 ampères no barramento. (clique) Do barramento, a corrente se divide de novo entre os seis DCMs, também em paralelo, que juntos entregam 15 volts e 100 ampères no conector do ROV. A corrente sobe à medida que a tensão cai: por isso a saída usa barras de cobre e conectores de 250 ampères.</i>',
     html: coluna('o caminho da energia.', [
       // cada valor na cor do seu trecho da linha (pedido do usuário, 01/12/2026)
       { html: '<span class="etapa-600"><b>600 V · 2,8 A</b></span> entram pela tampa de serviço e vão aos BCMs.' },   // sem o rendimento estimado (pedido do usuário, 01/12/2026)
@@ -150,47 +150,77 @@ export function telaCaminho() {
   tl.cena.add(new THREE.HemisphereLight(0xbfd8ff, 0x101015, 0.8));
   const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(1, 2, 1.5); tl.cena.add(k1);
   let g = null; const caminho = new THREE.Group(); tl.cena.add(caminho);
-  const curva = new THREE.CatmullRomCurve3(CAMINHO, false, 'catmullrom', 0.2);
-  const cores = [];
-  const tuboGeo = new THREE.TubeGeometry(curva, 600, 0.0016, 8, false);
-  for (let i = 0; i <= 600; i++) {
-    const u = i / 600; const c = u < 0.575 ? new THREE.Color(0xf5b301) : u < 0.843 ? new THREE.Color(0x4a9cff) : new THREE.Color(0x34d17a);   // 600 V · 37,5 V · 15 V
-    for (let j = 0; j <= 8; j++) cores.push(c.r, c.g, c.b);
+  // 01/12/2026, a pedido do usuário: o caminho não é mais uma linha só (que passava pelos módulos um depois do outro, como
+  // se estivessem em série). Os módulos estão em PARALELO: um tronco de 600 V se divide em dois ramos (um por BCM), que
+  // se juntam no barramento; o barramento desce a um trilho de entrada sob os DCMs, e seis degraus (um por DCM) levam ao
+  // trilho de saída, que segue até o conector. Pontos em mm do Blender, tirados das peças reais do modelo (terminais
+  // ROV-LUG-HI/LO dos BCMs, barra ROV-BUS, DCM-001…006 em x = −131…96, conector ROV-PEN-001 e ROV-PEN-002).
+  const AMB = 0xf5b301, AZU = 0x4a9cff, VER = 0x34d17a;   // 600 V · barramento · 15 V
+  const XS = [-131, -86, -40, 5, 51, 96];                   // centro de cada DCM
+  const ETAPAS = [   // [peso no tempo, [[pontos], cor inicial, cor final]...]
+    [0.24, [[[[240, 11, 31], [205, 11, 31], [190, 11, 32], [176, 12, 35], [-150, 12, 35], [-176, 8, 31], [-188, 5, 20], [-178, 3, 14], [-160, 0, 15], [-130, 0, 16], [-100, 0, 16], [-76, 0, 14]], AMB, AMB]]],
+    [0.05, [-1, 1].map((sy) => [[[-76, 0, 14], [-66, 12 * sy, 13.5], [-54, 23 * sy, 14]], AMB, AMB])],
+    [0.12, [-1, 1].map((sy) => [[[-54, 23 * sy, 14], [-20, 23 * sy, 14.5], [20, 23 * sy, 14.5], [58, 23 * sy, 14.5]], AMB, AZU])],
+    [0.05, [-1, 1].map((sy) => [[[58, 23 * sy, 14.5], [70, 20 * sy, 14], [78, 12 * sy, 13], [80, 0.01 * sy, 13]], AZU, AZU])],
+    [0.2, [[[[80, 0, 13], [92, -14, 20], [100, -26, 18], [110, -34, 6], [112, -34, -8], [106, -26, -15], [96, -18, -16], [50, -18, -16], [0, -18, -16], [-50, -18, -16], [-100, -18, -16], [-131, -18, -16]], AZU, AZU]]],
+    [0.11, XS.map((x) => [[[x, -18, -16], [x, -7, -17.5], [x, 4, -16]], AZU, VER])],
+    [0.23, [[[[-131, 4, -16], [-90, 4, -16], [-40, 4, -16], [10, 4, -16], [60, 4, -16], [96, 4, -16], [104, 23, -22], [123, 17, -22], [160, 19, -34], [188, 22.5, -8], [205, 22.5, -5.5], [228, 22.5, -5.5]], VER, VER]]],
+  ];
+  const vert = 'attribute vec3 color; varying vec3 vC; varying float vU; void main(){ vC = color; vU = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
+  // a ponta de cada trecho nasce esfumada (6 % do comprimento); com uAte = 1 o trecho fica inteiro e opaco
+  const frag = 'varying vec3 vC; varying float vU; uniform float uAte, uT, uOp, uL; void main(){ float ponta = uAte * 1.06; float a = (1. - smoothstep(ponta - .06, ponta, vU)) * uOp; if (a < .004) discard; float p = .65 + .35 * sin(vU * uL * 120. - uT * 9.); gl_FragColor = vec4(vC * 3. * p, .95 * a); }';
+  const trechos = [];
+  let t0 = 0;
+  for (const [peso, lista] of ETAPAS) {
+    const ini = t0, fim = t0 + peso; t0 = fim;
+    for (const [pts, c0, c1] of lista) {
+      const curva = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => B(x, y, z)), false, 'centripetal');
+      const n = Math.max(24, Math.round(curva.getLength() * 1500));
+      const geo = new THREE.TubeGeometry(curva, n, 0.0016, 8, false);
+      const ca = new THREE.Color(c0), cb = new THREE.Color(c1), cores = [];
+      for (let i = 0; i <= n; i++) { const c = ca.clone().lerp(cb, THREE.MathUtils.smoothstep(i / n, 0.25, 0.75)); for (let k = 0; k <= 8; k++) cores.push(c.r, c.g, c.b); }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+      const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { uAte: { value: 0 }, uT: { value: 0 }, uOp: { value: 0 }, uL: { value: curva.getLength() } }, vertexShader: vert, fragmentShader: frag });   // uL: o pulso tem o mesmo passo em metros em todos os trechos
+      const tubo = new THREE.Mesh(geo, mat); tubo.renderOrder = 20; caminho.add(tubo);
+      trechos.push({ curva, mat, ini, fim });
+    }
   }
-  tuboGeo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
-  const tuboMat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { uAte: { value: 0 }, uT: { value: 0 }, uOp: { value: 0 } },
-    vertexShader: 'attribute vec3 color; varying vec3 vC; varying float vU; void main(){ vC = color; vU = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    // a ponta da linha nasce esfumada (some em 6 % do comprimento); com uAte = 1 o caminho fica inteiro e opaco
-    fragmentShader: 'varying vec3 vC; varying float vU; uniform float uAte, uT, uOp; void main(){ float ponta = uAte * 1.06; float a = (1. - smoothstep(ponta - .06, ponta, vU)) * uOp; if (a < .004) discard; float p = .65 + .35 * sin(vU * 160. - uT * 9.); gl_FragColor = vec4(vC * 3. * p, .95 * a); }' });
-  const tubo = new THREE.Mesh(tuboGeo, tuboMat); tubo.renderOrder = 20; caminho.add(tubo);
-  const faisca = new THREE.Mesh(new THREE.SphereGeometry(0.006, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c0).multiplyScalar(8), depthTest: false }));
-  faisca.renderOrder = 21; caminho.add(faisca);
+  // faíscas: uma por trecho da etapa ativa — uma no tronco, duas nos BCMs, seis nos DCMs
+  const faiscas = Array.from({ length: 6 }, () => {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.006, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c0).multiplyScalar(8), depthTest: false }));
+    f.renderOrder = 21; caminho.add(f); return f;
+  });
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 0.8 });
     await pegar();
   };
   const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(true); g.explodir(0); g.raiz.rotation.set(0, 0, 0); };
   tl.entrar = () => { pegar(); };
-  // A linha nasce aos poucos ao entrar na tela: um traço contínuo da tampa de serviço ao conector do ROV, com a ponta
-  // esfumada e a faísca na frente (pedido do usuário, 01/12/2026); não há passos: o texto entra sozinho.
-  // A câmera faz um movimento só, contínuo e lento (16 s); depois a faísca corre o caminho em laço.
+  // O caminho nasce aos poucos ao entrar na tela, etapa por etapa, com a ponta esfumada e as faíscas na frente; os ramos
+  // paralelos crescem juntos. A câmera faz um movimento só, contínuo e lento (16 s); depois as faíscas correm em laço.
   const est = { ate: 0, op: 0, pulso: 0 };
   tl.estado = (p) => {
     if (p < 0) {
       gsap.killTweensOf(est); est.ate = 0; est.op = 0; est.pulso = 0;
       gsap.to(est, { op: 1, duration: D(1.2), ease: 'sine.out' });
-      gsap.to(est, { ate: 1, duration: D(6.5), delay: D(0.4), ease: 'sine.inOut' });
+      gsap.to(est, { ate: 1, duration: D(7.5), delay: D(0.4), ease: 'sine.inOut' });
       irCam(tl, V(-0.32, 0.25, 0.5), V(-0.04, 0, 0), 0, true);
       irCam(tl, V(0.22, 0.28, 0.62), V(0.04, -0.005, 0), 16, false, 'sine.inOut');
     }
   };
   tl.atualizar = (dt, t) => {
-    tuboMat.uniforms.uAte.value = est.ate; tuboMat.uniforms.uT.value = t; tuboMat.uniforms.uOp.value = est.op;
-    if (est.ate < 1) est.pulso = est.ate; else est.pulso = (est.pulso + dt / 4.8) % 1;   // a faísca puxa a linha
-    faisca.visible = est.op > 0.02;
-    const u = est.pulso;
-    curva.getPointAt(u, faisca.position);
-    faisca.scale.setScalar(1 + Math.sin(t * 20) * 0.25);
+    if (est.ate < 1) est.pulso = est.ate; else est.pulso = (est.pulso + dt / 5.5) % 1;   // as faíscas puxam a linha
+    let k = 0;
+    for (const tr of trechos) {
+      const u = THREE.MathUtils.clamp((est.ate - tr.ini) / (tr.fim - tr.ini), 0, 1);
+      tr.mat.uniforms.uAte.value = u; tr.mat.uniforms.uT.value = t; tr.mat.uniforms.uOp.value = est.op;
+      if (est.op > 0.02 && est.pulso >= tr.ini && est.pulso < tr.fim && k < faiscas.length) {
+        const f = faiscas[k++]; f.visible = true;
+        tr.curva.getPointAt((est.pulso - tr.ini) / (tr.fim - tr.ini), f.position);
+        f.scale.setScalar(1 + Math.sin(t * 20 + k) * 0.25);
+      }
+    }
+    for (; k < faiscas.length; k++) faiscas[k].visible = false;
     olhar(tl);
   };
   return tl;
@@ -325,7 +355,8 @@ export function telaCustos() {
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
-    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, cliques: [1],
+    // sem clique (pedido do usuário, 01/12/2026): a garrafa abre sozinha e, depois de um tempo aberta, fecha sozinha
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, espera: { 1: 7.5 },
     notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Ela abre só por um lado: a tampa de serviço sai e puxa o conjunto interno pela ponta aberta; a tampa cega fica fixa no tubo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) A tampa de serviço concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
     html: coluna('por dentro da garrafa.', [
       { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },
