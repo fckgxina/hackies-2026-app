@@ -16,13 +16,12 @@ export function rotulo3D(linhas, larg, alt, opcoes = {}) {
 // ============================================================ 2. o desafio (garrafa real)
 export function telaDesafio() {
   const tl = novaTela({
-    nome: 'O desafio', tempo: '0:25', passos: 2, tema: 'escuro',
-    notas: '<i>O guia pede uma conversão de cerca de 600 volts para 15 volts, com 1,5 quilowatt. (clique) Isso dá 100 ampères na saída. (clique) Tudo dentro de uma garrafa fechada, sem ventilação, que substitui a garrafa de alimentação de um ROV: abre por uma tampa só, e os cabos entram e saem por conectores roscados.</i>',
+    nome: 'O desafio', tempo: '0:20', passos: 1, tema: 'escuro',
+    notas: '<i>O guia pede uma conversão de cerca de 600 volts para 15 volts, com 1,5 quilowatt. (clique) Isso dá 100 ampères na saída.</i>',
     html: coluna('o desafio.', [
       { html: 'entra <b>≈ 600 V CC</b> pelo umbilical.', tag: 'guia oficial' },
       { d: 250, html: 'sai <b>15 V</b> — uma única tensão.', tag: 'guia oficial' },
       { p: 0, html: '1.500 W ÷ 15 V = <b>100 A</b> na saída.', tag: 'cálculo', destaque: true },
-      { p: 1, html: 'tudo numa garrafa fechada, sem ventilação, que abre por <b>uma tampa só</b>.', tag: 'substitui a garrafa de alimentação de um ROV · DEC-005' },
     ]),
   });
   fundoEstudio(tl.cena, 0x0f3346, 0x02090d, 0x6fc3ff, 0.32);
@@ -32,13 +31,10 @@ export function telaDesafio() {
   const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(false); g.explodir(0); g.raiz.rotation.set(0, 0, 0); };
   tl.montar = async (renderer) => { tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 }); await pegar(); };
   tl.entrar = () => { pegar(); };
-  const tampa = () => g && g.caixaDe(g.malhas.filter((m) => m.userData.nomes.some((n) => n.startsWith('ROV-PEN') || n.startsWith('ROV-CAP-002'))));
-  tl.alcas = [
-    { alvo: () => g && g.caixaDe(g.malhas), rotulo: 'garrafa · Ø 112 × 400 mm · 1.500 W', de: -1, ate: 0, margem: 8 },
-    { alvo: tampa, rotulo: 'tampa de serviço · entra 600 V · sai 15 V / 100 A', de: 1, margem: 8 }];
+  tl.alcas = [{ alvo: () => g && g.caixaDe(g.malhas), rotulo: 'garrafa · Ø 112 × 400 mm · 1.500 W', de: -1, margem: 8 }];
   tl.estado = (p, imediato) => {
-    if (p < 0) { irCam(tl, V(0.02, 0.16, 0.78), V(0.02, 0, 0), 0, true); irCam(tl, V(0.07, 0.15, 0.7), V(0.04, 0, 0), 5, false, 'sine.inOut'); }
-    else if (p === 1) irCam(tl, V(0.66, 0.06, 0.13), V(0.23, 0, 0.0), 4.5, imediato, 'sine.inOut');
+    // um movimento só, desde a entrada (o tópico da tampa saiu a pedido do usuário em 01/12/2026)
+    if (p < 0) { irCam(tl, V(0.02, 0.16, 0.78), V(0.02, 0, 0), 0, true); irCam(tl, V(0.07, 0.15, 0.7), V(0.04, 0, 0), 7, false, 'sine.inOut'); }
   };
   tl.atualizar = (dt, t) => { if (g) g.raiz.rotation.y = Math.sin(t * 0.25) * 0.18; olhar(tl); };
   return tl;
