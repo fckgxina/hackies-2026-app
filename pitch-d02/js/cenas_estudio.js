@@ -392,17 +392,17 @@ const CAM_TAMPA = V(0.66, 0.14, 0.50), ALVO_TAMPA = V(0.18, -0.005, 0.04), GIRO_
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
-    // sem clique (pedido do usuário, 01/12/2026): a garrafa abre sozinha e, depois de um tempo aberta, fecha sozinha
+    // no clique (pedido do usuário, 01/12/2026): começa fechada; o 1.º clique abre, o 2.º fecha e a câmera vira para a tampa
     // câmera parada e garrafa com a tampa de serviço para a direita (pedido do usuário, 01/12/2026): a câmera às vezes
     // pegava a garrafa girada pela tela anterior (a comparação gira a garrafa compartilhada) e mostrava a tampa para a frente ou à esquerda
-    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, espera: { 1: 4.2 }, parada: true,   // fecha ≈ 1 s depois de aberta (pedido do usuário: demorava demais)
-    notas: '<i>Por fora, a garrafa é um tubo comercial de alumínio de 4 polegadas, fechado numa ponta por uma tampa cega. (clique) A outra ponta é a tampa de serviço, que concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados. Por dentro, o conjunto sai inteiro por essa tampa: a placa fria, com os BCMs em cima e os DCMs embaixo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças.</i>',
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, cliques: [0, 1], parada: true,
+    notas: '<i>Por fora, a garrafa é um tubo comercial de alumínio de 4 polegadas, fechado numa ponta por uma tampa cega. (clique: abre) Por dentro, o conjunto sai inteiro pela tampa de serviço: a placa fria, com os BCMs em cima e os DCMs embaixo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências em mais de mil pares de peças. (clique: fecha e vira para a tampa) E a tampa de serviço concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
     // a tela mostra e fala da garrafa por fora e por dentro (pedido do usuário, 01/12/2026); o detalhe de cada peça fica na garrafa aberta
     html: coluna('a garrafa, por fora e por dentro.', [
       { html: '<b>por fora</b>: tubo de alumínio Blue Robotics de 4″, fechado numa ponta por uma tampa cega.', tag: 'Ø 112 mm (103 por dentro) × 400 mm' },
-      { p: 0, html: '<b>uma tampa de serviço</b> concentra tudo: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
-      { p: 0, d: 300, html: '<b>por dentro</b>: o conjunto sai inteiro pela tampa de serviço; placa fria com os BCMs em cima e os DCMs embaixo.', tag: 'DEC-005' },
-      { p: 0, d: 600, html: '<b>peças reais</b>, com fabricante e datasheet: 0 interferências em 1.068 pares.', tag: 'verificação do modelo 3D · não é ensaio' },
+      { p: 0, html: '<b>por dentro</b>: o conjunto sai inteiro pela tampa de serviço; placa fria com os BCMs em cima e os DCMs embaixo.', tag: 'DEC-005' },
+      { p: 0, d: 300, html: '<b>peças reais</b>, com fabricante e datasheet: 0 interferências em 1.068 pares.', tag: 'verificação do modelo 3D · não é ensaio' },
+      { p: 1, html: '<b>uma tampa de serviço</b> concentra tudo: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
     ]),
   });
   fundoEstudio(tl.cena, 0x0f3346, 0x02090d, 0x6fc3ff, 0.32);
@@ -455,7 +455,7 @@ export function telaPorDentro() {
     // abre e fecha no enquadramento geral (cabe a garrafa fechada e aberta); depois de fechar, a câmera vai devagar até a tampa
     if (p < 0) irCam(tl, CAM_DENTRO, ALVO_DENTRO, 0, true);
     else if (p === 0) irCam(tl, CAM_DENTRO, ALVO_DENTRO, imediato ? 0 : 2.4, imediato, 'sine.inOut');
-    else ateTampa = gsap.delayedCall(imediato ? 0 : D(2.0), () => irCam(tl, CAM_TAMPA, ALVO_TAMPA, imediato ? 0 : 5, imediato, 'sine.inOut'));
+    else ateTampa = gsap.delayedCall(imediato ? 0 : D(1.0), () => irCam(tl, CAM_TAMPA, ALVO_TAMPA, imediato ? 0 : 4.5, imediato, 'sine.inOut'));
   };
   // a orientação é desta tela, a cada quadro (a comparação gira a mesma garrafa): tampa de serviço à direita, girando devagar para a esquerda
   tl.atualizar = (dt) => { giro += dt || 0; if (g) g.raiz.rotation.set(0, -GIRO_DENTRO * Math.min(giro, 30), 0); abrir(est.e); olhar(tl); };
