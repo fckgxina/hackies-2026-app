@@ -141,7 +141,7 @@ export function telaCaminho() {
     notas: '<i>Resumindo o caminho: entram 600 volts e 2,8 ampères pela tampa de serviço. (clique) Os BCMs transformam isso em 37,5 volts e 44 ampères. (clique) Os seis DCMs entregam 15 volts e 100 ampères no conector do ROV. A corrente sobe à medida que a tensão cai: por isso a saída usa barras de cobre e conectores de 250 ampères.</i>',
     html: coluna('o caminho da energia.', [
       // cada valor na cor do seu trecho da linha (pedido do usuário, 01/12/2026)
-      { html: '<span class="etapa-600"><b>600 V · 2,8 A</b></span> entram pela tampa de serviço e vão aos BCMs.', tag: 'rendimento estimado de 88,8 %' },
+      { html: '<span class="etapa-600"><b>600 V · 2,8 A</b></span> entram pela tampa de serviço e vão aos BCMs.' },   // sem o rendimento estimado (pedido do usuário, 01/12/2026)
       { p: 0, html: '<span class="etapa-37"><b>37,5 V · 44 A</b></span> no barramento, até os DCMs.' },
       { p: 1, html: '<span class="etapa-15"><b>15 V · 100 A</b></span> pelas barras de cobre até o conector do ROV.', destaque: true },
     ]),
