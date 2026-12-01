@@ -2,7 +2,8 @@
  * post "visita técnica"): mini ROV de estrutura aberta com placas laterais pretas em arco (a parte de cima serve de alça),
  * carenagem laranja no topo com a câmera numa cúpula transparente embutida na frente, quatro luzes na frente (duas em cima,
  * duas embaixo), propulsores com detalhes azuis e dois cilindros pretos embaixo. O modelo comercial não foi identificado
- * (a busca não achou o nome): as medidas são estimadas pela foto. É ILUSTRATIVO e sem a logo da BRS (no lugar, "D02").
+ * (a busca não achou o nome): as medidas são estimadas pela foto. É ILUSTRATIVO. Como na foto, a logo da BRS fica na frente
+ * da carenagem, ao lado da cúpula, e há uma plaquinha laranja "BRS" em cada placa lateral (logo do zip enviado pelo usuário).
  * Só a garrafa é peça real (GLB E13): ela é um dos dois cilindros de baixo; o outro é um invólucro genérico de eletrônica.
  * Tudo em metros; a cena escala o grupo. Frente em −x. O umbilical termina numa peça no alto, atrás; um cabo curto leva a
  * energia ao conector de 600 V da garrafa, e os cabos de 15 V seguem para o outro cilindro. */
@@ -103,22 +104,30 @@ export function criarROV(peca, materialPulso) {
   const placa = new THREE.ExtrudeGeometry(lado, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 24 });
   placa.translate(0, 0, -0.006);
   for (const z of [-ZP, ZP]) malha(placa, M.chassi, g, P(0, 0, z));
-  // "D02" em branco na faixa lisa das placas, entre o vão da alça e o vão de baixo (na carenagem a placa o escondia)
-  const rotulo = letreiro('D02', 'rgba(255,255,255,.9)');
-  for (const sz of [-1, 1]) malha(new THREE.PlaneGeometry(0.16, 0.06), rotulo, g, P(0, 0.067, sz * (ZP + 0.0085)), [0, sz > 0 ? 0 : Math.PI, 0]);
+  // plaquinha laranja "BRS" na frente de cada placa, abaixo do vão da alça (como na foto)
+  const plaqueta = letreiro('BRS', 'rgba(27,78,104,.95)');
+  for (const sz of [-1, 1]) {
+    malha(new THREE.BoxGeometry(0.052, 0.021, 0.002), M.laranja, g, P(-0.115, 0.097, sz * (ZP + 0.009)));
+    malha(new THREE.PlaneGeometry(0.046, 0.0172), plaqueta, g, P(-0.115, 0.097, sz * (ZP + 0.0102)), [0, sz > 0 ? 0 : Math.PI, 0]);
+  }
   // travessas pretas embaixo (frente e trás) e no meio
   for (const x of [-0.21, 0.21]) malha(new THREE.BoxGeometry(0.024, 0.02, 2 * ZP), M.chassi, g, P(x, YB + 0.012, 0));
   malha(new THREE.BoxGeometry(0.3, 0.012, 0.03), M.chassi, g, P(0, YB + 0.008, 0));
 
   // carenagem laranja no topo (por cima dos propulsores verticais, com os furos deles)
-  const b = 0.018, pegada = retArred(0.38 - 2 * b, 0.27 - 2 * b, 0.05);
+  const b = 0.018, pegada = retArred(0.38 - 2 * b, 0.34 - 2 * b, 0.025);
   pegada.holes.push(circ(-0.07, 0.085, 0.052), circ(-0.07, -0.085, 0.052), circ(0.11, 0.085, 0.052), circ(0.11, -0.085, 0.052));
   const carenagem = new THREE.ExtrudeGeometry(pegada, { depth: 0.1 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 5, curveSegments: 24 });
   carenagem.rotateX(-Math.PI / 2); carenagem.translate(0.01, 0.06 + b, 0);
   malha(carenagem, M.laranja, g);
+  // logo da BRS na frente da carenagem, entre a cúpula e a luz de cima (lado +z, à direita de quem olha de frente)
+  const texLogo = new THREE.TextureLoader().load(new URL('../img/logo-brs-cor.png', import.meta.url).href);
+  texLogo.colorSpace = THREE.SRGBColorSpace; texLogo.anisotropy = 4;
+  const matLogo = new THREE.MeshStandardMaterial({ map: texLogo, transparent: true, roughness: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  malha(new THREE.PlaneGeometry(0.058, 0.035), matLogo, g, P(-0.1805, 0.113, 0.099), [0, -Math.PI / 2, 0]);
 
   // câmera: cúpula transparente embutida na frente da carenagem, com a câmera e um LED vermelho dentro
-  const YC = 0.075, RC = 0.068;
+  const YC = 0.075, RC = 0.055;
   const cup = malha(new THREE.SphereGeometry(RC, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), M.cupula, g, P(-0.17, YC, 0), [0, 0, Math.PI / 2]); cup.renderOrder = 6;
   malha(new THREE.TorusGeometry(RC + 0.003, 0.006, 10, 40), M.anodPreto, g, P(-0.17, YC, 0), [0, Math.PI / 2, 0]);
   malha(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 24), M.anodPreto, g, P(-0.165, YC, 0), [0, 0, Math.PI / 2]);
