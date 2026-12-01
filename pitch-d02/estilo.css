@@ -119,6 +119,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .leg-nome { font-family: var(--mono); font-size: clamp(11px, .8vw, 15px); letter-spacing: .08em; text-transform: uppercase; color: var(--c); margin-bottom: 8px; }
 .leg-txt { font-size: clamp(14px, 1.12vw, 21px); line-height: 1.32; color: #fff; }
 
+/* títulos que se recolhem (garrafa aberta): somem e liberam o espaço aos poucos, sem salto do painel */
+.coluna .titulo-dobra { max-height: 2.3em; overflow: hidden;
+  transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out), filter 700ms var(--ease-out), max-height 900ms var(--ease-io), margin 900ms var(--ease-io); }
+.coluna .titulo-dobra:not(.on) { max-height: 0; margin-bottom: -2.6vh; }
+
 @media (prefers-reduced-motion: reduce) {
   .t { transform: none; filter: none; transition: opacity 400ms ease; }
 }

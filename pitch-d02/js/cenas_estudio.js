@@ -356,14 +356,14 @@ const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0
 export function telaPorDentro() {
   const tl = novaTela({
     // sem clique (pedido do usuário, 01/12/2026): a garrafa abre sozinha e, depois de um tempo aberta, fecha sozinha
-    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, espera: { 1: 7.5 },
-    notas: '<i>A garrafa é um tubo comercial de alumínio de 4 polegadas. (clique) Ela abre só por um lado: a tampa de serviço sai e puxa o conjunto interno pela ponta aberta; a tampa cega fica fixa no tubo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças. (clique) A tampa de serviço concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados.</i>',
-    html: coluna('por dentro da garrafa.', [
-      { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },
-      { p: 0, html: 'abre <b>só pela tampa de serviço</b>: o conjunto sai pela ponta da direita; a tampa cega é fixa.', tag: 'DEC-005' },
-      { p: 0, d: 300, html: '<b>0 interferências</b> em 1.084 pares de peças.', tag: 'verificação do modelo 3D · não é ensaio' },
-      // entra no mesmo ritmo dos outros tópicos (pedido do usuário, 01/12/2026); só o fechamento da garrafa espera
-      { p: 0, d: 600, html: '<b>uma tampa de serviço</b>: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, espera: { 1: 4.2 },   // fecha ≈ 1 s depois de aberta (pedido do usuário: demorava demais)
+    notas: '<i>Por fora, a garrafa é um tubo comercial de alumínio de 4 polegadas, fechado numa ponta por uma tampa cega. (clique) A outra ponta é a tampa de serviço, que concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados. Por dentro, o conjunto sai inteiro por essa tampa: a placa fria, com os BCMs em cima e os DCMs embaixo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças.</i>',
+    // a tela mostra e fala da garrafa por fora e por dentro (pedido do usuário, 01/12/2026); o detalhe de cada peça fica na garrafa aberta
+    html: coluna('a garrafa, por fora e por dentro.', [
+      { html: '<b>por fora</b>: tubo de alumínio Blue Robotics de 4″, fechado numa ponta por uma tampa cega.', tag: 'Ø 103 × 400 mm' },
+      { p: 0, html: '<b>uma tampa de serviço</b> concentra tudo: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
+      { p: 0, d: 300, html: '<b>por dentro</b>: o conjunto sai inteiro pela tampa de serviço; placa fria com os BCMs em cima e os DCMs embaixo.', tag: 'DEC-005' },
+      { p: 0, d: 600, html: '<b>peças reais</b>, com fabricante e datasheet: 0 interferências em 1.084 pares.', tag: 'verificação do modelo 3D · não é ensaio' },
     ]),
   });
   fundoEstudio(tl.cena, 0x0f3346, 0x02090d, 0x6fc3ff, 0.32);
@@ -409,7 +409,7 @@ export function telaPorDentro() {
   const est = { e: 0 };
   tl.estado = (p, imediato) => {
     gsap.killTweensOf(est);
-    gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 3.6 : 2.4), ease: 'none' });
+    gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 3.0 : 2.4), ease: 'none' });
     if (p < 0) { irCam(tl, V(-0.35, 0.22, 0.62), V(0, 0, 0), 0, true); irCam(tl, V(-0.22, 0.26, 0.74), V(0.03, 0, 0), 6, false, 'sine.inOut'); }
     else if (p === 0) irCam(tl, V(0.24, 0.45, 1.78), V(0.29, 0.0, 0), 3.4, imediato, 'sine.inOut');
     else irCam(tl, V(0.62, 0.06, 0.16), V(0.22, 0, 0), 2.4, imediato);

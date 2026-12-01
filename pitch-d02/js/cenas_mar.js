@@ -33,11 +33,55 @@ function umbilical(ponta, subida) {
   return g;
 }
 
+// respingos: gotas lançadas da borda do ROV ao entrar na água, sob gravidade; somem ao cair de volta
+function respingos(N) {
+  const pos = new Float32Array(N * 3), alfa = new Float32Array(N), tam = new Float32Array(N);
+  const p0 = new Float32Array(N * 3), v = new Float32Array(N * 3), t0 = new Float32Array(N).fill(-100), vida = new Float32Array(N);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aA', new THREE.BufferAttribute(alfa, 1)); geo.setAttribute('aS', new THREE.BufferAttribute(tam, 1));
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uEsc: { value: 400 } },
+    vertexShader: 'attribute float aA; attribute float aS; uniform float uEsc; varying float vA; void main(){ vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(aS * uEsc / -mv.z, 1.); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .12, d) * vA; if (a < .01) discard; gl_FragColor = vec4(vec3(.94, .97, 1.) * 1.25, a); }' });
+  const pontos = new THREE.Points(geo, mat); pontos.frustumCulled = false; pontos.renderOrder = 5;
+  let prox = 0; const G = 9, tmp = new THREE.Vector2();
+  return {
+    pontos,
+    zerar() { t0.fill(-100); alfa.fill(0); geo.attributes.aA.needsUpdate = true; },
+    // n gotas numa elipse (rx, rz) girada de `giro`, com velocidade vertical até `vUp`
+    disparar(t, cx, cz, agua, n, rx, rz, giro, vUp) {
+      for (let k = 0; k < n; k++) {
+        const i = prox; prox = (prox + 1) % N;
+        const th = Math.random() * Math.PI * 2, ex = Math.cos(th) * rx, ez = Math.sin(th) * rz;
+        const x = ex * Math.cos(giro) + ez * Math.sin(giro), z = -ex * Math.sin(giro) + ez * Math.cos(giro);
+        const fora = 0.4 + Math.random() * 0.9, sobe = vUp * (0.45 + Math.random() * 0.7);
+        p0[i * 3] = cx + x; p0[i * 3 + 1] = agua; p0[i * 3 + 2] = cz + z;
+        const l = Math.hypot(x, z) || 1;
+        v[i * 3] = x / l * fora; v[i * 3 + 1] = sobe; v[i * 3 + 2] = z / l * fora;
+        t0[i] = t + Math.random() * 0.35; vida[i] = 2 * sobe / G + 0.05; tam[i] = 0.035 + Math.random() * 0.07;
+      }
+      geo.attributes.aS.needsUpdate = true;
+    },
+    atualizar(t, agua, renderer, camera) {
+      renderer.getDrawingBufferSize(tmp);
+      mat.uniforms.uEsc.value = tmp.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      for (let i = 0; i < N; i++) {
+        const tau = t - t0[i];
+        if (tau < 0 || tau > vida[i]) { alfa[i] = 0; continue; }
+        pos[i * 3] = p0[i * 3] + v[i * 3] * tau;
+        pos[i * 3 + 1] = p0[i * 3 + 1] + v[i * 3 + 1] * tau - 0.5 * G * tau * tau;
+        pos[i * 3 + 2] = p0[i * 3 + 2] + v[i * 3 + 2] * tau;
+        alfa[i] = 0.85 * Math.min(1, tau * 12) * (1 - tau / vida[i] * 0.6);
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true;
+    },
+  };
+}
+
 // ============================================================ 1. abertura: a garrafa desce pelo umbilical
 export function telaAbertura() {
   const tl = novaTela({
     nome: 'Abertura', tempo: '0:15', passos: 1, desloc: 0.14, tema: null, satur: 1.45, contraste: 0.45,
-    notas: 'Na tela: um ROV (ilustrativo, genérico) pendurado pelo umbilical sobre o mar, ao amanhecer, com a nossa garrafa presa ao chassi; a energia desce pelo umbilical até a terminação no topo e segue por um cabo curto até a tampa de serviço. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: o ROV desce para o mar e aparecem os nomes da equipe.)',
+    notas: 'Na tela: um mini ROV ilustrativo, no estilo dos que a BRS usa (parceira da Blue Robotics), pendurado pelo umbilical sobre o mar, ao amanhecer, com a nossa garrafa presa embaixo, no lugar da bateria; a energia desce pelo umbilical até a terminação no topo e segue por um cabo curto até a tampa de serviço. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: o ROV desce para o mar e aparecem os nomes da equipe.)',
     html: `
       <div class="t claro" data-p="-1" data-d="500" style="left:5.5vw; top:14vh; max-width:44vw">
         <div class="logos"><img src="img/logo-hackies-2026-branca.png" alt="HackIES 2026"><img src="img/logo-brs-branca.png" alt="BRS Robótica Submarina"></div>
@@ -56,44 +100,42 @@ export function telaAbertura() {
   const frente = new THREE.DirectionalLight(0xffd9b0, 2.2); frente.position.set(-4, 2.5, 6); tl.cena.add(frente);   // luz do lado da câmera: mostra a garrafa
   // 01/12/2026, a pedido do usuário: a garrafa não desce sozinha pendurada no cabo; ela vai presa a um ROV (ilustrativo,
   // em js/rov.js), e o umbilical termina numa peça mecânica no topo do ROV. Escala da cena: 1 m = S unidades.
-  const S = 2.5, Y0 = 2.0, X0 = 2.55, GIRO = 0.55;
+  const S = 4.8, Y0 = 1.55, X0 = 2.6, GIRO = 0.55;   // mini ROV de ≈ 0,5 m
   const suporte = new THREE.Group(); suporte.position.set(X0, Y0, 0); tl.cena.add(suporte);
   let cabo = null, base = -1, rov = null;
   tl.montar = async (renderer) => {
-    tl.cena.environment = oc.ambiente(renderer);
+    tl.cena.environment = oc.ambiente(renderer); rend = renderer;
     const p = await pecaReal(['ROV-TUBE', 'ROV-FLG', 'ROV-CAP-', 'ROV-PEN', 'ROV-FST-CAP']);
     rov = criarROV(p, materialPulso);
     rov.grupo.scale.setScalar(S); rov.grupo.rotation.y = GIRO; suporte.add(rov.grupo);
     rov.grupo.updateMatrix();
-    const ponta = rov.topo.clone().applyMatrix4(rov.grupo.matrix);
+    const ponta = rov.topo.clone().applyMatrix4(rov.grupo.matrix); pontaCabo.copy(ponta);
     base = rov.base * S;
     cabo = umbilical(ponta, V(0.6, 16, -2.5)); suporte.add(cabo);
   };
-  // anéis na água quando a garrafa entra no mar
-  const aneis = [0, 1, 2].map(() => {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 128), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.renderOrder = 3; tl.cena.add(m); return m;
-  });
-  let mergulhou = false;
-  function ondular() {
-    aneis.forEach((m, k) => {
-      gsap.killTweensOf([m.scale, m.material]);
-      m.scale.setScalar(1.2); m.material.opacity = 0.5;
-      gsap.to(m.scale, { x: 4.6, y: 4.6, z: 4.6, duration: D(3.2), delay: k * 0.45, ease: 'power2.out' });
-      gsap.to(m.material, { opacity: 0, duration: D(2.8), delay: k * 0.4, ease: 'power1.in' });
-    });
-  }
+  // entrada na água (01/12/2026, pedido do usuário): ondas circulares de verdade na superfície e espuma (no shader do mar,
+  // uImp/uCab), respingos moderados (o ROV é baixado devagar), ondinhas em volta do umbilical e a luz do ROV sob a água
+  const resp = respingos(520); tl.cena.add(resp.pontos);
+  const luzAgua = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 }, uT: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'varying vec2 vUv; uniform float uA, uT; void main(){ float r = length(vUv - .5) * 2.; float a = pow(max(1. - r, 0.), 2.6) * uA * (.9 + .1 * sin(uT * 2.1)); gl_FragColor = vec4(vec3(1., .9, .72) * a, a); }' }));
+  luzAgua.rotation.x = -Math.PI / 2; luzAgua.renderOrder = 4; tl.cena.add(luzAgua);
+  let mergulhou = false, afundou = false, rend = null;
+  const giro = { v: 0 }, pLuz = new THREE.Vector3(), pontaCabo = new THREE.Vector3();
   tl.vinheta = () => 0.22;
   tl.estado = (p, imediato) => {
     gsap.killTweensOf(suporte.position);
     if (p < 0) {
-      mergulhou = false; suporte.position.y = Y0;
-      aneis.forEach((m) => { gsap.killTweensOf([m.scale, m.material]); m.material.opacity = 0; });
-      irCam(tl, V(0.0, 1.75, 9.6), V(X0 - 0.75, 1.95, 0), 0, true);   // o alvo fica à esquerda do ROV: ele aparece à direita do título
+      mergulhou = false; afundou = false; suporte.position.y = Y0;
+      oc.u.uImp.value.w = 0; oc.u.uCab.value.z = 0; resp.zerar(); luzAgua.material.uniforms.uA.value = 0;
+      gsap.killTweensOf(giro); giro.v = 0;
+      irCam(tl, V(0.0, 1.6, 9.6), V(X0 - 0.75, 1.6, 0), 0, true);   // o alvo fica à esquerda do ROV: ele aparece à direita do título
       return;
     }
     // o ROV desce para o mar; a câmera acompanha, devagar, até a linha d'água
     gsap.to(suporte.position, { y: -3.6, duration: D(6.5), ease: 'power2.inOut' });
+    gsap.to(giro, { v: 1, duration: D(3), delay: D(1.2), ease: 'sine.inOut' });   // os propulsores ligam ao chegar na água
     irCam(tl, V(0.2, 1.2, 9.0), V(X0 - 0.6, 0.7, 0), 6.5, imediato, 'power2.inOut');
   };
   tl.atualizar = (dt, t) => {
@@ -101,9 +143,23 @@ export function telaAbertura() {
     suporte.rotation.z = Math.sin(t * 0.55) * 0.015;
     if (rov) { rov.grupo.rotation.y = GIRO + Math.sin(t * 0.21) * 0.05; rov.pulso.material.uniforms.uT.value = t * 1.6; }
     if (cabo) cabo.userData.pulso.material.uniforms.uT.value = t;
-    const agua = oc.altura(X0, 0);
-    if (!mergulhou && suporte.position.y + base < agua) { mergulhou = true; ondular(); }
-    aneis.forEach((m) => m.position.set(X0, agua + 0.04, 0));
+    const agua = oc.altura(X0, 0), y = suporte.position.y;
+    if (rov) {
+      for (const r of rov.rotores) r.rotation.y += dt * 26 * giro.v;
+      rov.farol.emissiveIntensity = (t % 1.6) < 0.09 ? 6 : 0;   // sinalizador: um clarão curto a cada 1,6 s
+    }
+    // 1º contato (esquis): ondas, espuma e respingos; 2º, quando a flutuação afunda: mais respingos e as ondinhas no cabo
+    if (rov && !mergulhou && y + base < agua) { mergulhou = true; oc.u.uImp.value.set(X0, 0, t, 0.22); resp.disparar(t, X0, 0, agua, 260, 1.7, 1.3, GIRO, 3.4); }
+    if (mergulhou && !afundou && y + rov.alto * S < agua) { afundou = true; resp.disparar(t, X0, 0, agua, 260, 1.4, 1.1, GIRO, 2.8); }
+    // onde o umbilical cruza a água (ele sobe quase reto da terminação, inclinando um pouco para trás)
+    if (afundou) oc.u.uCab.value.set(X0 + pontaCabo.x + 0.1, pontaCabo.z - 0.25, Math.min(0.022, oc.u.uCab.value.z + dt * 0.01));
+    // a luz das lâmpadas do ROV vista de cima, sob a água, some com a profundidade
+    if (rov) { rov.grupo.updateWorldMatrix(true, false); pLuz.copy(rov.luzFrente); rov.grupo.localToWorld(pLuz); }
+    const prof = agua - pLuz.y;
+    luzAgua.material.uniforms.uA.value = prof > 0 ? 0.95 * Math.exp(-prof * 0.3) * Math.min(1, prof * 3) : 0;
+    luzAgua.material.uniforms.uT.value = t;
+    luzAgua.position.set(pLuz.x, agua + 0.03, pLuz.z);
+    if (rend) resp.atualizar(t, agua, rend, tl.camera);
     olhar(tl);
   };
   return tl;

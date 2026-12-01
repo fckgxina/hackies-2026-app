@@ -24,6 +24,9 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
     uRaso: { value: new THREE.Color(...P.raso) }, uNuvens: { value: P.nuvens ?? 1.0 }, uOnda: { value: 1.0 },
     uEstrelas: { value: P.estrelas ?? 0 }, uHalo: { value: P.halo ?? 1 },
     uDisco: { value: P.disco ?? 18 }, uNitidez: { value: P.nitidez ?? 900 }, uGrad: { value: P.grad ?? 0.55 },
+    // entrada de um objeto na água (x, z, instante, amplitude) e ondinhas contínuas em volta de um cabo (x, z, amplitude);
+    // com amplitude 0 não fazem nada (as outras telas de mar não usam)
+    uImp: { value: new THREE.Vector4(0, 0, -100, 0) }, uCab: { value: new THREE.Vector3(0, 0, 0) },
   };
   const CEU = `
     vec3 ceu(vec3 d){
@@ -68,7 +71,7 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
     }`;
   const matMar = new THREE.ShaderMaterial({
     uniforms: u, extensions: {},
-    vertexShader: `uniform float uT, uOnda; varying vec3 vP; varying vec3 vN; ${ONDAS}
+    vertexShader: `uniform float uT, uOnda; uniform vec4 uImp; uniform vec3 uCab; varying vec3 vP; varying vec3 vN; ${ONDAS}
       void main(){
         vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
         vec3 T = vec3(1,0,0), B = vec3(0,0,1);
@@ -77,12 +80,29 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
         d += gerstner(p.xz, normalize(vec2(-.4, 1.)), .18, .31, 1.6, T, B);
         d += gerstner(p.xz, normalize(vec2(.7, -.6)), .09, .62, 1.2, T, B);
         d += gerstner(p.xz, normalize(vec2(-.9, -.2)), .05, 1.1, .9, T, B);
+        // ondas circulares a partir do ponto de entrada: frente que avança a 2,4 u/s, somem com a distância e o tempo
+        vec2 di = p.xz - uImp.xy; float ri = length(di) + 1e-4; float ti = uT - uImp.z;
+        if (uImp.w > 0. && ti > 0.) {
+          float k = 6.2832 / 1.5, c = 2.2;
+          float env = uImp.w * exp(-ti / 4.5) * exp(-ri * .12) * smoothstep(c * ti + .3, c * ti - 2.2, ri);
+          float f = k * (ri - c * ti);
+          d.y += env * sin(f); float dh = env * k * cos(f);
+          T.y += dh * di.x / ri; B.y += dh * di.y / ri;
+        }
+        // ondinhas contínuas em volta do cabo que entra na água
+        vec2 dc = p.xz - uCab.xy; float rc = length(dc) + 1e-4;
+        if (uCab.z > 0.) {
+          float kc = 6.2832 / .5, ec = uCab.z * exp(-rc * 1.4), fc = kc * (rc - .55 * uT);
+          d.y += ec * sin(fc); float dc2 = ec * kc * cos(fc);
+          T.y += dc2 * dc.x / rc; B.y += dc2 * dc.y / rc;
+        }
         p += d;
         vN = normalize(cross(B, T));
         vP = p;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
       }`,
     fragmentShader: `${GLSL_RUIDO} uniform float uT, uNuvens, uEstrelas, uHalo, uDisco, uNitidez, uGrad; uniform vec3 uSol, uTopo, uHoriz, uCorSol, uFundo, uRaso;
+      uniform vec4 uImp; uniform vec3 uCab;
       varying vec3 vP; varying vec3 vN; ${CEU}
       void main(){
         vec3 v = normalize(vP - cameraPosition);
@@ -96,6 +116,19 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
         vec3 c = mix(agua + uRaso * sss, ceu(r), fr);
         float s = max(dot(r, uSol), 0.);
         c += uCorSol * pow(s, 380.) * 14.;
+        // espuma: no ponto de entrada (a água fervilha e se desfaz aos poucos), na crista da 1ª onda e em volta do cabo
+        float esp = 0.;
+        vec2 di = vP.xz - uImp.xy; float ri = length(di); float ti = uT - uImp.z;
+        if (uImp.w > 0. && ti > 0.) {
+          float nz = fbm(vP.xz * 2.3 + vec2(uT * .17, -uT * .11));
+          float nucleo = exp(-ri * .3) * exp(-ti / 7.) * smoothstep(.32, .66, nz + .35 * exp(-ti * .5));
+          float frente = exp(-pow((ri - 2.2 * ti + .5) / .6, 2.)) * exp(-ti / 2.6) * smoothstep(.38, .68, nz);
+          esp = max(nucleo * 1.5, frente * .9);
+        }
+        if (uCab.z > 0.) { float rc = length(vP.xz - uCab.xy); esp = max(esp, exp(-rc * 3.2) * smoothstep(.45, .72, fbm(vP.xz * 4. + uT * .4)) * uCab.z * 28.); }
+        // a espuma fica sempre mais clara que a água em volta (no amanhecer o mar já é claro)
+        vec3 corEsp = max(c * 1.35, vec3(1.02, .98, .94) * (.8 + .45 * max(uSol.y, 0.))) + uCorSol * .08;
+        c = mix(c, corEsp, clamp(esp, 0., .92));
         float dist = length(vP.xz - cameraPosition.xz);
         float neb = 1. - exp(-dist * .0045);
         c = mix(c, ceu(normalize(vec3(v.x, .015, v.z))), clamp(neb, 0., 1.));

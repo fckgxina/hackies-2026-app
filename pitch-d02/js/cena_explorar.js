@@ -60,7 +60,8 @@ const CONTEINERES = ['tubo', 'tampa', 'tampacega', 'geral'];   // só são escol
 // clicar numa peça abre aquela peça, e a sequência continua a partir dela. `de` = de onde olhar (os DCMs, por baixo da placa)
 const SEQUENCIA = [{ cats: ['pen1'] }, { cats: ['entrada'] }, { cats: ['bcm1', 'bcm2'] }, { cats: ['bus'] },
   { cats: ['dcm1', 'dcm2', 'dcm3', 'dcm4', 'dcm5', 'dcm6'], de: new THREE.Vector3(0.05, -0.45, 0.89) }, { cats: ['filtro'], de: new THREE.Vector3(0.05, -0.5, 0.86) },
-  { cats: ['saida'] }, { cats: ['pen2', 'pen3'] }, { cats: ['supervisao'] }, { cats: ['placa'] }, { cats: ['abas'] }, { cats: ['tampa'] }];
+  // começa no conector de entrada e termina na tampa de serviço e nos conectores de saída (pedido do usuário, 01/12/2026)
+  { cats: ['supervisao'] }, { cats: ['placa'] }, { cats: ['abas'] }, { cats: ['saida'] }, { cats: ['tampa'] }, { cats: ['pen2', 'pen3'] }];
 const passoDe = (cat) => SEQUENCIA.findIndex((s) => s.cats.includes(cat));
 // depois da última peça, um passo a mais: a vista geral, livre (pedido do usuário, 01/12/2026). Aí o apresentador gira,
 // aproxima e clica numa peça para focar e explicar; clicar fora da peça volta para a vista geral.
@@ -69,8 +70,11 @@ const FIM = SEQUENCIA.length;
 export function telaExplorar() {
   const tl = novaTela({
     tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: SEQUENCIA.length + 1, interativa: true,
-    notas: 'Tela livre. Cada clique (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, saída, conectores de saída, supervisão, placa fria, abas e tampa de serviço. Duplo clique numa peça abre aquela peça; a sequência continua dela. Depois da tampa, o clique volta para a vista geral da garrafa, livre: arraste para girar, use a roda para aproximar e clique numa peça para focar nela e ver a explicação; clique fora da peça volta para a vista geral; na vista geral, clique fora da garrafa (metade direita, ou →) vai para as perguntas. Esquerda ou botão direito volta.',
-    html: `<div class="coluna"><div class="t titulo" data-p="-1">a garrafa, aberta.</div>
+    notas: 'Tela livre. Cada clique (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, supervisão, placa fria, abas, saída de 100 A, tampa de serviço e conectores de saída. Duplo clique numa peça abre aquela peça; a sequência continua dela. Depois da tampa, o clique volta para a vista geral da garrafa, livre: arraste para girar, use a roda para aproximar e clique numa peça para focar nela e ver a explicação; clique fora da peça volta para a vista geral; na vista geral, clique fora da garrafa (metade direita, ou →) vai para as perguntas. Esquerda ou botão direito volta.',
+    // título só na entrada; some enquanto as 12 peças são mostradas; no fim, a vista livre ganha "explore a garrafa."
+    // (pedido do usuário, 01/12/2026). Os títulos se recolhem (classe titulo-dobra) para o painel subir sem salto.
+    html: `<div class="coluna"><div class="t titulo titulo-dobra" data-p="-1" data-ate="-1">a garrafa, aberta.</div>
+      <div class="t titulo titulo-dobra" data-p="${SEQUENCIA.length}">explore a garrafa.</div>
       <div class="t item destaque" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
   });
   fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.35);

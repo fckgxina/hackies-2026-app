@@ -141,9 +141,10 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
       if (ligado && !el.classList.contains('on')) {
         const vez = el.classList.contains('titulo') ? 0 : k++;
         const atraso = Number(el.dataset.d || 0) + (entrando ? 350 : 0) + vez * ritmo;
-        el.classList.remove('sai'); el.style.transitionDelay = `${atraso}ms`;
-        setTimeout(() => el.classList.add('on'), 16);
-      } else if (!ligado && el.classList.contains('on')) {
+        el.classList.remove('sai'); el.style.transitionDelay = `${atraso}ms`; el.dataset.alvo = '1';
+        setTimeout(() => { if (el.dataset.alvo === '1') el.classList.add('on'); }, 16);   // só liga se o passo ainda pedir
+      } else if (!ligado) {
+        el.dataset.alvo = '0'; if (!el.classList.contains('on')) return;
         el.style.transitionDelay = '0ms'; el.classList.remove('on'); el.classList.add('sai');
       }
     });
