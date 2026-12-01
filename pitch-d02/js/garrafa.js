@@ -29,8 +29,17 @@ export const ROTULOS_CAMINHO = [[0, '600 V · 2,8 A'], [0.575, '37,5 V · 44 A']
 let promessa = null;
 export function carregarGarrafa(base = '../assets/3d/e13/') {
   if (promessa) return promessa;
-  promessa = new Promise((ok, erro) => new GLTFLoader().load(base + 'garrafa_e13_apresentacao.glb', (g) => ok(g.scene), undefined, erro));
+  promessa = new Promise((ok, erro) => new GLTFLoader().load(base + 'garrafa_e13_apresentacao.glb', (g) => ok(corrigirAnisotropia(g.scene)), undefined, erro));
   return promessa;
+}
+/** O alumínio fresado (placa fria) vem do Blender com anisotropia, mas a placa não tem UV: sem UV o Three.js não tem
+ * de onde tirar a direção do brilho, e o reflexo estourava em branco (visto em 01/12/2026). Nesses casos a anisotropia
+ * é desligada; o resto do material (cor, metal, rugosidade) fica como veio do .blend. */
+function corrigirAnisotropia(cena) {
+  const semUV = new Set();
+  cena.traverse((o) => { if (o.isMesh && !o.geometry.attributes.uv) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => semUV.add(m)); });
+  semUV.forEach((m) => { if (m.anisotropy > 0) { m.anisotropy = 0; m.needsUpdate = true; } });
+  return cena;
 }
 
 const casa = (nome, prefs) => prefs.some((p) => nome.startsWith(p));

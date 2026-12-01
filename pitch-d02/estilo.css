@@ -73,6 +73,38 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .cursor-dig::after { content: "|"; margin-left: 2px; animation: pisca 1s steps(1) infinite; font-weight: 300; }
 @keyframes pisca { 50% { opacity: 0; } }
 
+/* logos (brancas, fundo transparente; geradas de LOGOS HACKIES 2026.zip) */
+.logos { display: flex; align-items: center; gap: 2vw; margin: 0 0 26px; }
+.logos img { height: 6.2vh; width: auto; display: block; filter: drop-shadow(0 2px 12px rgba(0,10,20,.35)); }
+.logos img + img { height: 5.4vh; }
+.logos .tag { margin: 0; }
+.rodape { left: 0; right: 0; bottom: 4.5vh; display: flex; align-items: center; justify-content: center; gap: 3vw; text-align: center; }
+.rodape img { height: 6vh; width: auto; display: block; }
+.rodape img:last-child { height: 5.2vh; }
+
+/* diagrama da arquitetura na tela final: entra por etapas, da esquerda para a direita */
+.diagrama { left: 0; right: 0; top: 25vh; display: flex; justify-content: center; }
+.diag { height: 49vh; width: auto; max-width: 92vw; overflow: visible; }
+.diag text { fill: #fff; font-size: 15px; }
+.diag .nome { font-weight: 650; font-stretch: 106%; font-size: 17px; }
+.diag .nome.dcm { font-size: 15.5px; font-stretch: 100%; }
+.diag .p { font-size: 13.5px; opacity: .82; }
+.diag .m { font-family: var(--mono); font-size: 12.5px; letter-spacing: .02em; opacity: .72; }
+.diag .val { font-weight: 700; font-stretch: 108%; font-size: 17px; }
+.diag .grande-v { font-size: 22px; }
+.diag .caixa { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.6); stroke-width: 1.4; }
+.diag .simb { stroke: #f7c95c; stroke-width: 3; stroke-linecap: round; }
+.diag .iso { stroke: rgba(255,255,255,.55); stroke-width: 1.3; stroke-dasharray: 5 5; }
+.diag .fio { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.diag .fio.ambar { stroke: #f7c95c; } .diag .fio.azul { stroke: #7fb5f2; } .diag .fio.verde { stroke: #7fe3a8; }
+.diag .barra.azul { fill: #7fb5f2; } .diag .barra.verde { fill: #7fe3a8; }
+.diag .val.ambar { fill: #f7c95c; } .diag .val.azul { fill: #7fb5f2; } .diag .val.verde { fill: #7fe3a8; }
+.diag .et { opacity: 0; transform: translateY(6px); transform-box: fill-box;
+  transition: opacity 900ms var(--ease-out) calc(var(--i) * 420ms + 300ms), transform 900ms var(--ease-out) calc(var(--i) * 420ms + 300ms); }
+.diag .et .fio { transition: stroke-dashoffset 1100ms var(--ease-io) calc(var(--i) * 420ms + 500ms); }
+.t.on .diag .et { opacity: 1; transform: none; }
+.t.on .diag .et .fio { stroke-dashoffset: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   .t { transform: none; filter: none; transition: opacity 400ms ease; }
 }

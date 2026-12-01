@@ -32,13 +32,17 @@ function umbilical(ponta, subida) {
 }
 
 // ============================================================ 1. abertura: a garrafa desce pelo umbilical
+// Arquitetura selecionada (adaptada da Figura 3 do documento de ideação, elaborada pela equipe): 2 BCMs em paralelo e
+// 6 DCMs em arranjo, nas cores das etapas do caminho da energia (600 V · barramento · 15 V). Valores da própria figura.
+const DIAGRAMA = `<svg class="diag" viewBox="0 0 1200 412" role="img" aria-label="arquitetura: 600 V CC passam pela proteção, por dois BCM4414 em paralelo, chegam ao barramento de 37,1 V e 43,9 A, seguem por seis DCM3623 e saem em 15 V e 100 A para as cargas do ROV"><g class="et" style="--i:0"><path class="simb" d="M62 195 V235 M74 203 V227"/><text class="val ambar" x="68" y="268" text-anchor="middle">600 V CC</text><text class="m" x="68" y="288" text-anchor="middle">umbilical</text><path class="fio ambar" pathLength="1" d="M74 215 H170"/></g><g class="et" style="--i:1"><rect class="caixa" x="170" y="125" width="140" height="180" rx="10"/><text class="nome" x="240" y="178" text-anchor="middle">proteção</text><text class="p" x="240" y="210" text-anchor="middle">fusível por módulo</text><text class="p" x="240" y="234" text-anchor="middle">filtro EMI</text><text class="p" x="240" y="258" text-anchor="middle">pré-carga</text><path class="fio ambar" pathLength="1" d="M310 165 H360"/><path class="fio ambar" pathLength="1" d="M310 265 H360"/></g><g class="et" style="--i:2"><rect class="caixa" x="360" y="130" width="210" height="70" rx="9"/><text class="nome" x="465" y="160" text-anchor="middle">BCM4414 #1</text><text class="m" x="465" y="184" text-anchor="middle">K = 1/16 · 21,9 A de 35 A</text><rect class="caixa" x="360" y="230" width="210" height="70" rx="9"/><text class="nome" x="465" y="260" text-anchor="middle">BCM4414 #2</text><text class="m" x="465" y="284" text-anchor="middle">K = 1/16 · 21,9 A de 35 A</text><path class="iso" d="M597 98 V334"/><text class="m" x="597" y="402" text-anchor="middle">isolação 4.300 V</text><path class="fio azul" pathLength="1" d="M570 165 H628"/><path class="fio azul" pathLength="1" d="M570 265 H628"/></g><g class="et" style="--i:3"><rect class="barra azul" x="628" y="50" width="8" height="330" rx="3"/><text class="val azul" x="632" y="34" text-anchor="middle">37,1 V · 43,9 A</text></g><g class="et" style="--i:4"><path class="fio azul" pathLength="1" d="M636 72 H690"/><rect class="caixa" x="690" y="52" width="285" height="40" rx="7"/><text class="nome dcm" x="702" y="78">DCM3623 #1</text><text class="m" x="964" y="77" text-anchor="end">16,7 A de 21,4 A</text><path class="fio verde" pathLength="1" d="M975 72 H1010"/><path class="fio azul" pathLength="1" d="M636 126 H690"/><rect class="caixa" x="690" y="106" width="285" height="40" rx="7"/><text class="nome dcm" x="702" y="132">DCM3623 #2</text><text class="m" x="964" y="131" text-anchor="end">16,7 A de 21,4 A</text><path class="fio verde" pathLength="1" d="M975 126 H1010"/><path class="fio azul" pathLength="1" d="M636 180 H690"/><rect class="caixa" x="690" y="160" width="285" height="40" rx="7"/><text class="nome dcm" x="702" y="186">DCM3623 #3</text><text class="m" x="964" y="185" text-anchor="end">16,7 A de 21,4 A</text><path class="fio verde" pathLength="1" d="M975 180 H1010"/><path class="fio azul" pathLength="1" d="M636 234 H690"/><rect class="caixa" x="690" y="214" width="285" height="40" rx="7"/><text class="nome dcm" x="702" y="240">DCM3623 #4</text><text class="m" x="964" y="239" text-anchor="end">16,7 A de 21,4 A</text><path class="fio verde" pathLength="1" d="M975 234 H1010"/><path class="fio azul" pathLength="1" d="M636 288 H690"/><rect class="caixa" x="690" y="268" width="285" height="40" rx="7"/><text class="nome dcm" x="702" y="294">DCM3623 #5</text><text class="m" x="964" y="293" text-anchor="end">16,7 A de 21,4 A</text><path class="fio verde" pathLength="1" d="M975 288 H1010"/><path class="fio azul" pathLength="1" d="M636 342 H690"/><rect class="caixa" x="690" y="322" width="285" height="40" rx="7"/><text class="nome dcm" x="702" y="348">DCM3623 #6</text><text class="m" x="964" y="347" text-anchor="end">16,7 A de 21,4 A</text><path class="fio verde" pathLength="1" d="M975 342 H1010"/><path class="iso" d="M817 40 V376"/><text class="m" x="817" y="402" text-anchor="middle">isolação 2.250 V</text></g><g class="et" style="--i:5"><rect class="barra verde" x="1010" y="50" width="8" height="330" rx="3"/><path class="fio verde" pathLength="1" d="M1018 215 H1062"/><text class="val verde grande-v" x="1124" y="124" text-anchor="middle">15,0–15,2 V</text><text class="val verde" x="1124" y="152" text-anchor="middle">100 A · 1.500 W</text><rect class="caixa" x="1062" y="190" width="124" height="50" rx="9"/><text class="nome" x="1124" y="221" text-anchor="middle">cargas do ROV</text><text class="m" x="1124" y="272" text-anchor="middle">η ≈ 88,8 % (típ.)</text><text class="m" x="1124" y="292" text-anchor="middle">perdas ≈ 190 W</text></g></svg>`;
+
 export function telaAbertura() {
   const tl = novaTela({
     nome: 'Abertura', tempo: '0:15', passos: 1, desloc: 0.14, tema: null, satur: 1.45, contraste: 0.45,
     notas: 'Na tela: a garrafa pendurada pelo umbilical sobre o mar, ao amanhecer; a energia desce pelo cabo. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: a garrafa desce para o mar e aparecem os nomes da equipe.)',
     html: `
       <div class="t claro" data-p="-1" data-d="500" style="left:5.5vw; top:14vh; max-width:44vw">
-        <div class="tag" style="margin:0 0 22px">[ HackIES 2026 · Desafio D02 · BRS Robótica Submarina ]</div>
+        <div class="logos"><img src="img/logo-hackies-2026-branca.png" alt="HackIES 2026"><img src="img/logo-brs-branca.png" alt="BRS Robótica Submarina"><span class="tag">[ desafio D02 ]</span></div>
         <div class="gigante" style="font-size:clamp(40px, 5.9vw, 120px); white-space:nowrap">600 V <span style="opacity:.55">→</span> 15 V.</div>
         <div class="medio" style="margin-top:24px; opacity:.94">uma garrafa de alimentação para ROVs.</div>
       </div>
@@ -147,21 +151,23 @@ export function telaOQueFalta() {
 export function telaPerguntas() {
   const tl = novaTela({
     nome: 'Perguntas', tempo: '0:10', passos: 1, desloc: 0, tema: null, satur: 1.2, contraste: 0.35,
-    notas: '<i>Obrigado. Estamos à disposição para perguntas.</i> Embaixo do título, perguntas prováveis (do banco do roteiro) vão sendo digitadas e apagadas em laço. Depois de alguns segundos aparecem os nomes da equipe. Para responder, use as telas de reserva do roteiro (PDF).',
+    notas: '<i>Obrigado. Estamos à disposição para perguntas.</i> Embaixo do título fica a arquitetura inteira (adaptada da Figura 3 do documento de ideação, elaborada pela equipe), montada da esquerda para a direita: dá para apontar nela ao responder. Depois aparecem os nomes da equipe e as logos. Para respostas detalhadas, use as telas de reserva do roteiro (PDF).',
+    // 01/12/2026, a pedido do usuário: o título fica; as perguntas em laço deram lugar ao diagrama da arquitetura
     html: `
-      <div class="t claro" data-p="-1" style="left:0; right:0; top:19vh; text-align:center">
+      <div class="t claro" data-p="-1" style="left:0; right:0; top:10vh; text-align:center">
         <div class="grande">Alguma pergunta?</div></div>
-      <div class="t claro" data-p="-1" data-d="700" style="left:0; right:0; top:37vh; text-align:center">
-        <span id="digita" class="medio cursor-dig"></span></div>
-      <div class="t claro" data-p="0" style="left:0; right:0; bottom:9vh; text-align:center">
-        <div class="medio">Willyans Chen · Cauã Peixoto · Spencer S. Garcia</div>
-        <div class="tag">[ HackIES 2026 · IEEE IES SBC IFF Macaé · desafio proposto pela BRS Robótica Submarina ]</div></div>`,
+      <div class="t claro diagrama" data-p="-1" data-d="500">${DIAGRAMA}</div>
+      <div class="t claro rodape" data-p="0">
+        <img src="img/logo-hackies-2026-branca.png" alt="HackIES 2026">
+        <div><div class="medio">Willyans Chen · Cauã Peixoto · Spencer S. Garcia</div>
+          <div class="tag">[ IEEE IES SBC · IFF Campus Macaé · desafio proposto pela BRS Robótica Submarina ]</div></div>
+        <img src="img/logo-brs-branca.png" alt="BRS Robótica Submarina"></div>`,
   });
-  const oc = criarOceano(tl.cena, { paleta: 'noite', solAzimute: -0.4 });
+  const oc = criarOceano(tl.cena, { paleta: 'noite', solAzimute: -0.72 });   // a lua e o reflexo dela à esquerda, fora do rodapé
   tl.cena.add(new THREE.HemisphereLight(0x8fa6d8, 0x02040a, 0.35));
   const lua = new THREE.DirectionalLight(0xbcd0ff, 0.8); lua.position.copy(oc.sol).multiplyScalar(50); tl.cena.add(lua);
   // o umbilical entra no mar à direita e continua levando energia para a garrafa lá embaixo
-  const ENTRA = V(7.6, 0, -13);
+  const ENTRA = V(9.9, 0, -13);   // na borda direita: o cabo não passa atrás do diagrama
   const cabo = umbilical(V(0, -1.2, 0), V(1.2, 34, -6)); cabo.position.copy(ENTRA); tl.cena.add(cabo);
   // luz sob a água em volta do cabo (a garrafa trabalhando no fundo)
   const brilho = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.ShaderMaterial({
@@ -170,27 +176,9 @@ export function telaPerguntas() {
     fragmentShader: 'varying vec2 vUv; uniform float uT; void main(){ float r = length(vUv - .5) * 2.; float a = pow(max(1. - r, 0.), 2.2) * (.55 + .12 * sin(uT * 1.3)); gl_FragColor = vec4(vec3(.25, .55, 1.) * a, a); }' }));
   brilho.rotation.x = -Math.PI / 2; brilho.renderOrder = 3; tl.cena.add(brilho);
   tl.vinheta = () => 0.34;
-  // perguntas prováveis (banco de perguntas do roteiro, latex/roteiro-pitch/perguntas.tex): digitadas e apagadas em laço
-  const PERGUNTAS = ['Qual é a faixa real da tensão de entrada?', 'Por que não usar um conversor só, de 600 para 15 V?',
-    'Como seis DCMs dividem a corrente sem se comunicar?', 'O que acontece se um DCM falhar?', 'Como o calor sai de uma garrafa fechada?',
-    'Onde está a isolação galvânica?', 'A garrafa aguenta a pressão?', 'O que foi simulado e o que foi medido?'];
-  let fila = null;
-  function perguntasEmLaco() {
-    const el = tl.dom?.querySelector('#digita'); if (!el) return;
-    fila?.kill(); el.textContent = '';
-    fila = gsap.timeline({ repeat: -1, delay: 1.4 });
-    for (const txt of PERGUNTAS) {
-      for (let k = 1; k <= txt.length; k++) fila.add(() => { el.textContent = txt.slice(0, k); }, `+=${0.045 + Math.random() * 0.035}`);
-      fila.add(() => {}, '+=1.9');
-      for (let k = txt.length - 1; k >= 0; k--) fila.add(() => { el.textContent = txt.slice(0, k); }, '+=0.022');
-      fila.add(() => {}, '+=0.35');
-    }
-  }
-  tl.estado = (p, imediato) => {
-    if (p < 0 && imediato) perguntasEmLaco();   // ao entrar na tela; continua rodando quando aparecem os nomes
-    if (p < 0) { irCam(tl, V(0, 1.25, 6), V(0, 3.0, -20), 0, true); irCam(tl, V(0, 1.6, 6), V(0, 2.7, -20), 12, false, 'sine.inOut'); }
+  tl.estado = (p) => {
+    if (p < 0) { irCam(tl, V(0, 1.25, 6), V(0, 3.0, -20), 0, true); irCam(tl, V(0, 1.6, 6), V(0, 2.7, -20), 14, false, 'sine.inOut'); }
   };
-  tl.sair = () => fila?.kill();
   tl.atualizar = (dt, t) => {
     oc.atualizar(t);
     const agua = oc.altura(ENTRA.x, ENTRA.z);
