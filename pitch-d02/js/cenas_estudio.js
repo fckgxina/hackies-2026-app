@@ -32,70 +32,49 @@ function correnteza(n, de, ate, larg, cor, tam, alt = 0.05) {
 
 export function telaBCM() {
   const tl = novaTela({
-    tema: 'escuro', nome: 'BCM', tempo: '0:40', passos: 3,
-    notas: '<i>O BCM funciona como um transformador de corrente contínua: a tensão sai dezesseis vezes menor e a corrente, dezesseis vezes maior — vejam as partículas: poucas entrando, muitas saindo. Com 600 volts, ele entrega 37,5. Ele não regula, e por isso chega a cerca de 96 % de rendimento. (clique) Ele também isola: 4.300 volts de isolação entre a alta tensão e o resto da garrafa. (clique) Usamos dois em paralelo. Cada um aguenta 35 ampères e vai trabalhar com cerca de 22. (clique) A partida é suave, de 1 a 2 milissegundos, e eles informam tensão, corrente e temperatura por PMBus.</i>',
+    tema: 'escuro', nome: 'BCM', tempo: '0:30', passos: 1,
+    notas: '<i>O BCM funciona como um transformador de corrente contínua: a tensão sai dezesseis vezes menor e a corrente, dezesseis vezes maior — vejam as partículas: poucas entrando, muitas saindo. Com 600 volts, ele entrega 37,5. Ele não regula, e por isso chega a cerca de 96 % de rendimento. (clique) Usamos dois em paralelo. Cada um aguenta 35 ampères e vai trabalhar com cerca de 22.</i>',
     html: coluna('BCM: um transformador de CC.', [
       { html: 'a tensão cai <b>16 vezes</b> e a corrente sobe 16 vezes: <b>600 V → 37,5 V</b>.', tag: 'datasheet · BCM4414VH0E5035T02 · K = 1/16' },
       { d: 250, html: 'não regula — por isso chega a <b>≈ 96 %</b> de rendimento.', tag: 'estimativa' },
-      { p: 0, html: 'isola <b>4.300 V</b> entre a alta tensão e o resto da garrafa.', tag: 'datasheet · carcaça no terra de proteção', destaque: true },
-      { p: 1, html: 'dois em paralelo: <b>44 A</b> no total, ≈ 22 A cada (aguentam 35 A).', tag: 'cálculo' },
-      { p: 2, html: 'partida suave de 1–2 ms e telemetria por PMBus.', tag: 'datasheet' },
+      { p: 0, html: 'dois em paralelo: <b>44 A</b> no total, ≈ 22 A cada (aguentam 35 A).', tag: 'cálculo' },
     ]),
   });
+  // 01/12/2026, a pedido do usuário: saíram os tópicos da isolação e da partida suave, e com eles a faixa de luz
+  // sobre os BCMs e a parada das partículas. A cena fica igual do começo ao fim: só a câmera e o texto se movem.
   fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.35);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
   const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(0.5, 3, 4); tl.cena.add(k1);
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.2); k2.position.set(-2, 2, -3); tl.cena.add(k2);
-  // isolação: faixa de luz deitada sobre o BCM, entre o lado HI e o lado LO
-  const materialParede = new THREE.ShaderMaterial({
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
-    uniforms: { uT: { value: 0 }, uF: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `${GLSL_RUIDO} varying vec2 vUv; uniform float uT, uF;
-      void main(){ float l = sin(vUv.y * 70. + uT * 6. + fbm(vUv * vec2(2., 10.) + uT) * 6.) * .5 + .5;
-        float bord = smoothstep(.5, .0, abs(vUv.x - .5));
-        float a = (.25 + .75 * pow(l, 8.)) * bord * uF * smoothstep(0., .08, vUv.y) * smoothstep(1., .92, vUv.y);
-        gl_FragColor = vec4(vec3(.75, .88, 1.) * a * 2.4, a); }`,
-  });
-  const faixa = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.05), materialParede);
-  faixa.rotation.x = -Math.PI / 2; faixa.renderOrder = 8; tl.cena.add(faixa);
-  const faixa2 = faixa.clone(); tl.cena.add(faixa2);   // a isolação nos dois BCMs
-  let g = null, hi = null, lo = null, hi2 = null, lo2 = null;
+  let g = null, hi = null, lo = null;
   const cx = { c1: new THREE.Vector3(), c2: new THREE.Vector3() };
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 });
-    g = await garrafaAberta(tl, renderer, BCMS);
+    g = await garrafaAberta(tl, renderer, BCMS);   // os dois BCMs acesos desde a montagem
     const [a, b] = await Promise.all([pecaReal(['ROV-BCM-001', 'ROV-LUG-HI-1', 'ROV-LUG-LO-1'], { centrar: false }),
       pecaReal(['ROV-BCM-002'], { centrar: false })]);
     const caixa1 = a.caixa('ROV-BCM-001');
     caixa1.getCenter(cx.c1); b.caixa('ROV-BCM-002').getCenter(cx.c2);
     const pHi = a.caixa('ROV-LUG-HI').getCenter(new THREE.Vector3()), pLo = a.caixa('ROV-LUG-LO').getCenter(new THREE.Vector3());
     const topo = caixa1.max.y + 0.002, zc = cx.c1.z;
-    faixa.position.set(cx.c1.x, topo + 0.001, zc); faixa2.position.set(cx.c2.x, topo + 0.001, cx.c2.z);
     // poucas partículas grandes no lado HI (≈ 1,4 A); 16 vezes mais no lado LO (≈ 22 A)
     hi = correnteza(36, new THREE.Vector3(pHi.x - 0.04, topo, zc), new THREE.Vector3(pHi.x, topo, zc), 0.005, 0xffc04a, 0.003, 0.002);
     lo = correnteza(576, new THREE.Vector3(pLo.x, topo, zc), new THREE.Vector3(pLo.x + 0.04, topo, zc), 0.022, 0x7fb5f2, 0.0016, 0.002);
-    hi2 = new THREE.Points(hi.geometry, hi.material); lo2 = new THREE.Points(lo.geometry, lo.material);
+    const hi2 = new THREE.Points(hi.geometry, hi.material), lo2 = new THREE.Points(lo.geometry, lo.material);
     for (const q of [hi2, lo2]) { q.position.z = cx.c2.z - zc; q.frustumCulled = false; }
     tl.cena.add(hi, lo, hi2, lo2);
+    await renderer.compileAsync(tl.cena, tl.camera);   // partículas já compiladas antes da tela abrir
   };
-  const est = { vel: 1, parede: 0 };
-  tl.estado = (p, imediato) => {
-    const d = imediato ? 0 : D(1.4);
-    g?.destacar(BCMS);   // os dois BCMs acesos desde o início
-    gsap.to(est, { parede: p === 0 ? 1.3 : p > 0 ? 0.3 : 0, duration: d, ease: 'saida' });
-    if (p === 2 && !imediato) { est.vel = 0; gsap.to(est, { vel: 1, duration: D(2.2), ease: 'power2.in' }); } else if (p !== 2) est.vel = 1;
+  tl.estado = (p) => {
+    if (p >= 0) return;   // o texto entra sozinho; a cena não muda
+    g?.destacar(BCMS);
     // um movimento só: ao entrar, a câmera parte um pouco afastada e se aproxima devagar dos dois BCMs
-    if (p < 0) {
-      const m = cx.c1.clone().lerp(cx.c2, 0.5);
-      irCam(tl, m.clone().add(new THREE.Vector3(0.07, 0.27, 0.42)), m, 0, true);
-      irCam(tl, m.clone().add(new THREE.Vector3(0.03, 0.17, 0.26)), m, 6.5, false, 'sine.inOut');
-    }
+    const m = cx.c1.clone().lerp(cx.c2, 0.5);
+    irCam(tl, m.clone().add(new THREE.Vector3(0.07, 0.27, 0.42)), m, 0, true);
+    irCam(tl, m.clone().add(new THREE.Vector3(0.03, 0.17, 0.26)), m, 8, false, 'sine.inOut');
   };
-  tl.atualizar = (dt, t) => {
-    const v = 0.42 * est.vel;
-    hi?.userData.passo(dt, v); lo?.userData.passo(dt, v);
-    materialParede.uniforms.uT.value = t; materialParede.uniforms.uF.value = est.parede;
+  tl.atualizar = (dt) => {
+    hi?.userData.passo(dt, 0.42); lo?.userData.passo(dt, 0.42);
     olhar(tl);
   };
   return tl;

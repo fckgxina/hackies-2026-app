@@ -17,7 +17,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 /* blocos de texto de cada tela */
 .tela { position: absolute; inset: 0; }
 .t { position: absolute; opacity: 0; filter: blur(8px); transform: translateY(18px);
-  transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out), filter 900ms var(--ease-out); }
+  transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out), filter 900ms var(--ease-out);
+  will-change: opacity, transform, filter; }   /* camada pronta antes da entrada: evita o tranco no começo da transição */
 .t.on { opacity: 1; filter: blur(0); transform: none; }
 .t.sai { opacity: 0; filter: blur(6px); transform: translateY(-10px);
   transition: opacity 260ms ease-out, transform 260ms ease-out, filter 260ms ease-out; }
