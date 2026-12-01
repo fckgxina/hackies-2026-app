@@ -257,12 +257,12 @@ export function telaCalor() {
 
 // ============================================================ 9. custos: só os módulos (BCM e DCM) e a queda de preço em quantidade
 // gráfico de preço por quantidade (tabela da Vicor, 30/11/2026): eixo com a escala escrita (não começa em zero)
-function graficoPreco(rotulo, pts, eixo, marcas, nomes) {
+function graficoPreco(rotulo, pts, eixo, marcas, nomes, compacto = false) {
   const [ymin, ymax] = eixo;
   const yP = (v) => (120 - (v - ymin) * (100 / (ymax - ymin))).toFixed(1);
   const f = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
   const [p0, p1] = [pts[0], pts[pts.length - 1]];
-  return `<svg class="grafico-reta" viewBox="0 0 320 150" aria-label="${rotulo}">
+  return `<svg class="grafico-reta${compacto ? ' compacto' : ''}" viewBox="0 0 320 150"${compacto ? ' preserveAspectRatio="xMinYMid meet"' : ''} aria-label="${rotulo}">
       <line class="eixo" x1="40" y1="120" x2="310" y2="120"/><line class="eixo" x1="40" y1="12" x2="40" y2="120"/>
       <path class="reta" d="M${pts.map(([x, v]) => `${x} ${yP(v)}`).join(' L')}"/>
       ${pts.map(([x, v]) => `<circle cx="${x}" cy="${yP(v)}" r="4"/>`).join('')}
@@ -273,45 +273,49 @@ function graficoPreco(rotulo, pts, eixo, marcas, nomes) {
 }
 export function telaCustos() {
   const grafBcm = graficoPreco('preço do BCM por quantidade: 1.128,73 dólares em 1 unidade, 896,78 em 10, 818,33 em 25 e 767,54 em 100',
-    [[60, 1128.73], [130, 896.78], [200, 818.33], [290, 767.54]], [700, 1150], ['1.150', '700'], ['1 un.', '10', '25', '100 un.']);
+    [[60, 1128.73], [130, 896.78], [200, 818.33], [290, 767.54]], [700, 1150], ['1.150', '700'], ['1 un.', '10', '25', '100 un.'], true);
   const grafDcm = graficoPreco('preço do DCM por quantidade: 273,09 dólares a partir de 25 unidades e 256,14 a partir de 100',
-    [[90, 273.09], [270, 256.14]], [240, 280], ['280', '240'], ['25 un.', '100 un.']);
+    [[90, 273.09], [270, 256.14]], [240, 280], ['280', '240'], ['25 un.', '100 un.'], true);
   const tl = novaTela({
-    tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 2, cliques: [1],
-    notas: '<i>O que faz a garrafa funcionar são os módulos Vicor: dois BCMs e seis DCMs. (clique) Pela tabela da Vicor, o BCM custa 1.129 dólares na unidade e cai para 768 a partir de 100 unidades: um terço a menos. (clique) O DCM a Vicor vende a partir de 25 unidades, por 273 dólares, e por 256 a partir de 100. Ou seja: em produção, o custo dos módulos cai.</i> Preços de tabela (MSRP) do site da Vicor em 30/11/2026, sem frete nem impostos; distribuidores cobram mais em compras pequenas.',
-    // o BCM e o DCM ocupam o mesmo lugar na coluna: ao avançar, um sai e o outro entra
+    tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 1,
+    notas: '<i>O que faz a garrafa funcionar são os módulos Vicor: dois BCMs e seis DCMs. Aqui, um de cada, lado a lado. Pela tabela da Vicor, o BCM custa 1.129 dólares na unidade e cai para 768 a partir de 100 unidades: um terço a menos. O DCM a Vicor vende a partir de 25 unidades, por 273 dólares, e por 256 a partir de 100. Ou seja: em produção, o custo dos módulos cai.</i> Preços de tabela (MSRP) do site da Vicor em 30/11/2026, sem frete nem impostos; distribuidores cobram mais em compras pequenas. As duas peças estão na mesma escala.',
+    // 01/12/2026, a pedido do usuário: os valores e os gráficos do BCM e do DCM ficam juntos (sem troca no clique), e o 3D
+    // mostra uma peça de cada, real, girando devagar lado a lado, na mesma escala
     html: coluna('quanto custam os módulos.', [
       { html: 'o que faz a garrafa funcionar: <b>2 BCM</b> e <b>6 DCM</b> da Vicor.', tag: 'DEC-006' },
-    ], { extra: `<div class="troca">
-        <div class="t item destaque" data-p="0" data-ate="0">BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}<span class="tag">[ tabela da Vicor · 30/11/2026 ]</span></div>
-        <div class="t item destaque" data-p="1" data-d="420">DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}<span class="tag">[ tabela da Vicor · 30/11/2026 ]</span></div>
-      </div>` }),
+      { p: 0, html: `BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}`, tag: 'tabela da Vicor · 30/11/2026', destaque: true },
+      { p: 0, html: `DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}`, tag: 'tabela da Vicor · 30/11/2026', destaque: true },
+    ]),
   });
   fundoEstudio(tl.cena, 0x0d1726, 0x020306, 0x2a78d6, 0.3);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
   const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(1, 3, 4); tl.cena.add(k1);
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(-2, 2.5, -3); tl.cena.add(k2);
-  const k3 = new THREE.DirectionalLight(0xffffff, 1.6); k3.position.set(0.5, -3, 2); tl.cena.add(k3);   // de baixo
-  // a garrafa inteira aberta: só acende o módulo de que se fala (sem valores escritos em cima dela) e a câmera
-  // aproxima dele: primeiro os 2 BCMs, depois a fila dos 6 DCMs
-  let g = null;
-  const cBcm = new THREE.Vector3(), cDcm = new THREE.Vector3();
+  const k3 = new THREE.DirectionalLight(0xffffff, 0.8); k3.position.set(0.5, -3, 2); tl.cena.add(k3);
+  // as duas peças reais, cada uma num pivô que gira em torno do próprio eixo vertical; o conjunto inclina para mostrar o topo
+  const mesa = new THREE.Group(); mesa.rotation.x = 0.42; tl.cena.add(mesa);
+  const pivos = [];
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 0.9 });
-    g = await garrafaAberta(tl, renderer, [...BCMS, ...DCMS]);
-    g.raiz.updateMatrixWorld(true);
-    g.caixaCat(BCMS).getCenter(cBcm); g.caixaCat(DCMS).getCenter(cDcm);
+    const [pb, pd] = await Promise.all([pecaReal(['ROV-BCM-001']), pecaReal(['ROV-DCM-001'])]);
+    const bcm = pb.criar(), dcm = pd.criar();
+    const rB = Math.hypot(pb.tamanho.x, pb.tamanho.z) / 2, rD = Math.hypot(pd.tamanho.x, pd.tamanho.z) / 2, folga = 0.018;
+    const xB = -(rD + folga / 2) + (rD - rB) / 2 - 0.005, xD = xB + rB + rD + folga;
+    for (const [peca, x, fase] of [[bcm, xB, 0], [dcm, xD, 1.9]]) {
+      const pv = new THREE.Group(); pv.position.x = x; pv.userData.fase = fase; pv.add(peca); mesa.add(pv); pivos.push(pv);
+    }
+    mesa.position.x = -(xB + xD) / 2 + 0.02;   // um pouco à direita: a ponta do BCM, ao girar, não chega à coluna
   };
-  let ultimo = -1;
-  tl.estado = (p, imediato) => {
-    g?.destacar(p < 0 ? [...BCMS, ...DCMS] : p === 0 ? BCMS : DCMS);
-    const vBcm = () => irCam(tl, cBcm.clone().add(new THREE.Vector3(0.03, 0.17, 0.27)), cBcm, p < 0 ? 6 : 3.5, false, 'sine.inOut');
-    if (p < 0) { irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true); vBcm(); }   // um movimento só, desde a entrada
-    else if (p === 0 && ultimo === 1) vBcm();                                          // voltou do DCM
-    else if (p === 1) irCam(tl, cDcm.clone().add(new THREE.Vector3(0.02, -0.21, 0.44)), cDcm, 4, imediato, 'sine.inOut');   // DCMs vistos de baixo
-    ultimo = p;
+  tl.estado = (p) => {
+    if (p >= 0) return;   // o texto entra sozinho; a cena não muda
+    // um movimento só, lento, desde a entrada
+    irCam(tl, V(0, 0.025, 0.37), V(0, 0, 0), 0, true);
+    irCam(tl, V(0, 0.03, 0.32), V(0, -0.003, 0), 12, false, 'sine.inOut');   // medido: o par cabe entre a coluna e a borda em qualquer giro
   };
-  tl.atualizar = () => olhar(tl);
+  tl.atualizar = (dt, t) => {
+    pivos.forEach((pv) => { pv.rotation.y = pv.userData.fase + t * 0.32; });
+    olhar(tl);
+  };
   return tl;
 }
 

@@ -6,6 +6,7 @@ import { criarOceano } from './oceano.js';
 
 import { novaTela, irCam, olhar, V, D, coluna } from './comum.js';
 import { pecaReal } from './garrafa.js';
+import { criarROV } from './rov.js';
 
 const { gsap } = window;
 export { novaTela };
@@ -39,7 +40,7 @@ const DIAGRAMA = `<svg class="diag" viewBox="0 0 1200 412" role="img" aria-label
 export function telaAbertura() {
   const tl = novaTela({
     nome: 'Abertura', tempo: '0:15', passos: 1, desloc: 0.14, tema: null, satur: 1.45, contraste: 0.45,
-    notas: 'Na tela: a garrafa pendurada pelo umbilical sobre o mar, ao amanhecer; a energia desce pelo cabo. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: a garrafa desce para o mar e aparecem os nomes da equipe.)',
+    notas: 'Na tela: um ROV (ilustrativo, genérico) pendurado pelo umbilical sobre o mar, ao amanhecer, com a nossa garrafa presa ao chassi; a energia desce pelo umbilical até a terminação no topo e segue por um cabo curto até a tampa de serviço. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: o ROV desce para o mar e aparecem os nomes da equipe.)',
     html: `
       <div class="t claro" data-p="-1" data-d="500" style="left:5.5vw; top:14vh; max-width:44vw">
         <div class="logos"><img src="img/logo-hackies-2026-branca.png" alt="HackIES 2026"><img src="img/logo-brs-branca.png" alt="BRS Robótica Submarina"></div>
@@ -56,31 +57,32 @@ export function telaAbertura() {
   const sol = new THREE.DirectionalLight(0xfff0dc, 3.2); sol.position.copy(oc.sol).multiplyScalar(50); tl.cena.add(sol);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x203040, 0.8));
   const frente = new THREE.DirectionalLight(0xffd9b0, 2.2); frente.position.set(-4, 2.5, 6); tl.cena.add(frente);   // luz do lado da câmera: mostra a garrafa
-  // a garrafa real (só o que se vê por fora), ampliada 5× nesta cena, com a tampa de serviço para cima
-  const K = 5, Y0 = 2.15, X0 = 1.05;
+  // 01/12/2026, a pedido do usuário: a garrafa não desce sozinha pendurada no cabo; ela vai presa a um ROV (ilustrativo,
+  // em js/rov.js), e o umbilical termina numa peça mecânica no topo do ROV. Escala da cena: 1 m = S unidades.
+  const S = 2.5, Y0 = 2.0, X0 = 2.55, GIRO = 0.55;
   const suporte = new THREE.Group(); suporte.position.set(X0, Y0, 0); tl.cena.add(suporte);
-  let cabo = null, base = -1;
+  let cabo = null, base = -1, rov = null;
   tl.montar = async (renderer) => {
     tl.cena.environment = oc.ambiente(renderer);
     const p = await pecaReal(['ROV-TUBE', 'ROV-FLG', 'ROV-CAP-', 'ROV-PEN', 'ROV-FST-CAP']);
-    const g = p.criar(); g.rotation.z = Math.PI / 2; g.scale.setScalar(K); suporte.add(g);
-    // ponta de fora do conector de 600 V (PEN-001), depois do giro (x, y, z) → (−y, x, z)
-    const pen = p.caixa('ROV-PEN-001');
-    const ponta = V(-((pen.min.y + pen.max.y) / 2) * K, pen.max.x * K, ((pen.min.z + pen.max.z) / 2) * K);
-    base = -p.tamanho.x / 2 * K;
-    cabo = umbilical(ponta, V(0.9, 16, -2.5)); suporte.add(cabo);
+    rov = criarROV(p, materialPulso);
+    rov.grupo.scale.setScalar(S); rov.grupo.rotation.y = GIRO; suporte.add(rov.grupo);
+    rov.grupo.updateMatrix();
+    const ponta = rov.topo.clone().applyMatrix4(rov.grupo.matrix);
+    base = rov.base * S;
+    cabo = umbilical(ponta, V(0.6, 16, -2.5)); suporte.add(cabo);
   };
   // anéis na água quando a garrafa entra no mar
   const aneis = [0, 1, 2].map(() => {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 128), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = 3; tl.cena.add(m); return m;
   });
   let mergulhou = false;
   function ondular() {
     aneis.forEach((m, k) => {
       gsap.killTweensOf([m.scale, m.material]);
-      m.scale.setScalar(0.3); m.material.opacity = 0.5;
-      gsap.to(m.scale, { x: 3.4, y: 3.4, z: 3.4, duration: D(2.8), delay: k * 0.4, ease: 'power2.out' });
+      m.scale.setScalar(1.2); m.material.opacity = 0.5;
+      gsap.to(m.scale, { x: 4.6, y: 4.6, z: 4.6, duration: D(3.2), delay: k * 0.45, ease: 'power2.out' });
       gsap.to(m.material, { opacity: 0, duration: D(2.8), delay: k * 0.4, ease: 'power1.in' });
     });
   }
@@ -90,16 +92,17 @@ export function telaAbertura() {
     if (p < 0) {
       mergulhou = false; suporte.position.y = Y0;
       aneis.forEach((m) => { gsap.killTweensOf([m.scale, m.material]); m.material.opacity = 0; });
-      irCam(tl, V(-0.25, 1.3, 6.6), V(X0, 1.75, 0), 0, true);
+      irCam(tl, V(0.0, 1.75, 9.6), V(X0 - 0.75, 1.95, 0), 0, true);   // o alvo fica à esquerda do ROV: ele aparece à direita do título
       return;
     }
-    // a garrafa desce para o mar; a câmera acompanha até a linha d'água
-    gsap.to(suporte.position, { y: -3.2, duration: D(5.2), ease: 'power2.inOut' });
-    irCam(tl, V(-0.1, 1.05, 6.3), V(X0, 0.85, 0), 5.2, imediato, 'power2.inOut');
+    // o ROV desce para o mar; a câmera acompanha, devagar, até a linha d'água
+    gsap.to(suporte.position, { y: -3.6, duration: D(6.5), ease: 'power2.inOut' });
+    irCam(tl, V(0.2, 1.2, 9.0), V(X0 - 0.6, 0.7, 0), 6.5, imediato, 'power2.inOut');
   };
   tl.atualizar = (dt, t) => {
     oc.atualizar(t);
-    suporte.rotation.z = Math.sin(t * 0.55) * 0.02;
+    suporte.rotation.z = Math.sin(t * 0.55) * 0.015;
+    if (rov) { rov.grupo.rotation.y = GIRO + Math.sin(t * 0.21) * 0.05; rov.pulso.material.uniforms.uT.value = t * 1.6; }
     if (cabo) cabo.userData.pulso.material.uniforms.uT.value = t;
     const agua = oc.altura(X0, 0);
     if (!mergulhou && suporte.position.y + base < agua) { mergulhou = true; ondular(); }
