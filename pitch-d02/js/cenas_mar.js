@@ -85,7 +85,7 @@ function respingos(N, op = {}) {
 export function telaAbertura() {
   const tl = novaTela({
     nome: 'Abertura', tempo: '0:15', passos: 1, desloc: 0.14, tema: null, satur: 1.45, contraste: 0.45,
-    notas: 'Na tela: um mini ROV ilustrativo, no estilo dos que a BRS usa (parceira da Blue Robotics), pendurado pelo umbilical sobre o mar, ao amanhecer, com a nossa garrafa presa embaixo, no lugar da bateria; a energia desce pelo umbilical até a terminação no topo e segue por um cabo curto até a tampa de serviço. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: o ROV desce para o mar e aparecem os nomes da equipe.)',
+    notas: 'Na tela: um mini ROV ilustrativo, feito a partir de uma foto do ROV da BRS (estrutura preta em arco, carenagem laranja, câmera em cúpula), pendurado pelo umbilical sobre o mar, ao amanhecer, com a nossa garrafa presa embaixo, no lugar da bateria; a energia desce pelo umbilical até a terminação no topo e segue por um cabo curto até a tampa de serviço. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: o ROV desce para o mar e aparecem os nomes da equipe.)',
     html: `
       <div class="t claro" data-p="-1" data-d="500" style="left:5.5vw; top:14vh; max-width:44vw">
         <div class="logos"><img src="img/logo-hackies-2026-branca.png" alt="HackIES 2026"><img src="img/logo-brs-branca.png" alt="BRS Robótica Submarina"></div>
@@ -152,11 +152,11 @@ export function telaAbertura() {
     const agua = oc.altura(X0, 0), y = suporte.position.y;
     if (rov) {
       for (const r of rov.rotores) r.rotation.y += dt * 26 * giro.v;
-      rov.farol.emissiveIntensity = (t % 1.6) < 0.09 ? 6 : 0;   // sinalizador: um clarão curto a cada 1,6 s
+      rov.farol.emissiveIntensity = 3 + Math.sin(t * 2.4) * 1.2;   // LED vermelho da câmera, aceso e pulsando de leve
     }
     // 1º contato (esquis): ondas, espuma e respingos; 2º, quando a flutuação afunda: mais respingos e as ondinhas no cabo
     // 1º contato: a água salta em volta do casco (gotas e névoa), nascem as ondas e a espuma
-    const RX = 0.27 * S, RZ = 0.31 * S, giroAgora = rov ? rov.grupo.rotation.y : GIRO;
+    const RX = 0.25 * S, RZ = 0.21 * S, giroAgora = rov ? rov.grupo.rotation.y : GIRO;
     if (rov && !mergulhou && y + base < agua) {
       mergulhou = true; oc.u.uImp.value.set(X0, 0, t, 0.22);
       resp.disparar(t, X0, 0, agua, 420, RX, RZ, giroAgora, 4.2, { vFora: 1.6, atraso: 0.18 });
