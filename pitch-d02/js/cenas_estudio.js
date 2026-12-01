@@ -362,7 +362,8 @@ export function telaPorDentro() {
       { html: 'tubo Blue Robotics de 4″. <b>peças reais</b>, cada uma com fabricante e datasheet.', tag: 'Ø 103 × 400 mm' },
       { p: 0, html: 'abre <b>só pela tampa de serviço</b>: o conjunto sai pela ponta da direita; a tampa cega é fixa.', tag: 'DEC-005' },
       { p: 0, d: 300, html: '<b>0 interferências</b> em 1.084 pares de peças.', tag: 'verificação do modelo 3D · não é ensaio' },
-      { p: 1, html: '<b>uma tampa de serviço</b>: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
+      // entra no mesmo ritmo dos outros tópicos (pedido do usuário, 01/12/2026); só o fechamento da garrafa espera
+      { p: 0, d: 600, html: '<b>uma tampa de serviço</b>: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
     ]),
   });
   fundoEstudio(tl.cena, 0x0f3346, 0x02090d, 0x6fc3ff, 0.32);
