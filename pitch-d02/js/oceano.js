@@ -27,6 +27,8 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
     // entrada de um objeto na água (x, z, instante, amplitude) e ondinhas contínuas em volta de um cabo (x, z, amplitude);
     // com amplitude 0 não fazem nada (as outras telas de mar não usam)
     uImp: { value: new THREE.Vector4(0, 0, -100, 0) }, uCab: { value: new THREE.Vector3(0, 0, 0) },
+    // contorno do objeto que atravessa a superfície: meio-eixos (rx, rz), giro em torno de y e intensidade (0 a 1)
+    uPeg: { value: new THREE.Vector4(1, 1, 0, 0) },
   };
   const CEU = `
     vec3 ceu(vec3 d){
@@ -71,7 +73,7 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
     }`;
   const matMar = new THREE.ShaderMaterial({
     uniforms: u, extensions: {},
-    vertexShader: `uniform float uT, uOnda; uniform vec4 uImp; uniform vec3 uCab; varying vec3 vP; varying vec3 vN; ${ONDAS}
+    vertexShader: `uniform float uT, uOnda; uniform vec4 uImp, uPeg; uniform vec3 uCab; varying vec3 vP; varying vec3 vN; ${ONDAS}
       void main(){
         vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
         vec3 T = vec3(1,0,0), B = vec3(0,0,1);
@@ -89,6 +91,13 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
           d.y += env * sin(f); float dh = env * k * cos(f);
           T.y += dh * di.x / ri; B.y += dh * di.y / ri;
         }
+        // enquanto o objeto atravessa a superfície, a água sobe um pouco em volta do contorno dele
+        if (uPeg.w > 0. && uImp.w > 0.) {
+          float cg = cos(uPeg.z), sg = sin(uPeg.z);
+          vec2 ql = vec2(di.x * cg - di.y * sg, di.x * sg + di.y * cg) / uPeg.xy;
+          float e = length(ql);
+          d.y += uPeg.w * .16 * exp(-pow((e - 1.08) / .28, 2.));
+        }
         // ondinhas contínuas em volta do cabo que entra na água
         vec2 dc = p.xz - uCab.xy; float rc = length(dc) + 1e-4;
         if (uCab.z > 0.) {
@@ -102,7 +111,7 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
       }`,
     fragmentShader: `${GLSL_RUIDO} uniform float uT, uNuvens, uEstrelas, uHalo, uDisco, uNitidez, uGrad; uniform vec3 uSol, uTopo, uHoriz, uCorSol, uFundo, uRaso;
-      uniform vec4 uImp; uniform vec3 uCab;
+      uniform vec4 uImp, uPeg; uniform vec3 uCab;
       varying vec3 vP; varying vec3 vN; ${CEU}
       void main(){
         vec3 v = normalize(vP - cameraPosition);
@@ -120,10 +129,21 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
         float esp = 0.;
         vec2 di = vP.xz - uImp.xy; float ri = length(di); float ti = uT - uImp.z;
         if (uImp.w > 0. && ti > 0.) {
-          float nz = fbm(vP.xz * 2.3 + vec2(uT * .17, -uT * .11));
-          float nucleo = exp(-ri * .3) * exp(-ti / 7.) * smoothstep(.32, .66, nz + .35 * exp(-ti * .5));
-          float frente = exp(-pow((ri - 2.2 * ti + .5) / .6, 2.)) * exp(-ti / 2.6) * smoothstep(.38, .68, nz);
+          // a espuma nasce no contato e cresce para fora (não aparece pronta); o desenho dela também escorre para fora
+          float raio = .5 + 2.4 * (1. - exp(-ti * 1.1));
+          vec2 q = vP.xz - di / (ri + .6) * ti * .35;
+          float nz = fbm(q * 2.3 + vec2(uT * .17, -uT * .11));
+          float nucleo = smoothstep(raio, raio - .7, ri) * smoothstep(0., .4, ti) * exp(-ti / 7.) * smoothstep(.32, .66, nz + .35 * exp(-ti * .5));
+          float frente = exp(-pow((ri - 2.2 * ti + .5) / .6, 2.)) * exp(-ti / 2.6) * smoothstep(.38, .68, nz) * smoothstep(0., .5, ti);
           esp = max(nucleo * 1.5, frente * .9);
+          // faixa de espuma colada ao casco enquanto ele atravessa a superfície
+          if (uPeg.w > 0.) {
+            float cg = cos(uPeg.z), sg = sin(uPeg.z);
+            vec2 ql = vec2(di.x * cg - di.y * sg, di.x * sg + di.y * cg) / uPeg.xy;
+            float e = length(ql);
+            float anel = exp(-pow((e - 1.04) / .2, 2.)) * smoothstep(.3, .62, fbm(vP.xz * 3.4 + uT * .6));
+            esp = max(esp, anel * uPeg.w * 1.3);
+          }
         }
         if (uCab.z > 0.) { float rc = length(vP.xz - uCab.xy); esp = max(esp, exp(-rc * 3.2) * smoothstep(.45, .72, fbm(vP.xz * 4. + uT * .4)) * uCab.z * 28.); }
         // a espuma fica sempre mais clara que a água em volta (no amanhecer o mar já é claro)

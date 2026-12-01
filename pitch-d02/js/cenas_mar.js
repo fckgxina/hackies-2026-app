@@ -33,31 +33,35 @@ function umbilical(ponta, subida) {
   return g;
 }
 
-// respingos: gotas lançadas da borda do ROV ao entrar na água, sob gravidade; somem ao cair de volta
-function respingos(N) {
+// respingos: gotas (ou névoa) lançadas ao entrar na água, sob gravidade; somem ao cair de volta.
+// op: G (gravidade), tam [mín, máx] (tamanho no mundo), alfa (opacidade máxima), suave (borda mais macia, para a névoa)
+function respingos(N, op = {}) {
+  const G = op.G ?? 9, [t0m, t1m] = op.tam ?? [0.035, 0.105], AL = op.alfa ?? 0.85, SU = op.suave ? 1 : 0;
   const pos = new Float32Array(N * 3), alfa = new Float32Array(N), tam = new Float32Array(N);
   const p0 = new Float32Array(N * 3), v = new Float32Array(N * 3), t0 = new Float32Array(N).fill(-100), vida = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aA', new THREE.BufferAttribute(alfa, 1)); geo.setAttribute('aS', new THREE.BufferAttribute(tam, 1));
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uEsc: { value: 400 } },
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uEsc: { value: 400 }, uSu: { value: SU } },
     vertexShader: 'attribute float aA; attribute float aS; uniform float uEsc; varying float vA; void main(){ vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(aS * uEsc / -mv.z, 1.); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .12, d) * vA; if (a < .01) discard; gl_FragColor = vec4(vec3(.94, .97, 1.) * 1.25, a); }' });
+    fragmentShader: 'uniform float uSu; varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = mix(smoothstep(.5, .12, d), pow(max(1. - d * 2., 0.), 2.), uSu) * vA; if (a < .01) discard; gl_FragColor = vec4(vec3(.95, .97, 1.) * 1.25, a); }' });
   const pontos = new THREE.Points(geo, mat); pontos.frustumCulled = false; pontos.renderOrder = 5;
-  let prox = 0; const G = 9, tmp = new THREE.Vector2();
+  let prox = 0; const tmp = new THREE.Vector2();
   return {
     pontos,
     zerar() { t0.fill(-100); alfa.fill(0); geo.attributes.aA.needsUpdate = true; },
-    // n gotas numa elipse (rx, rz) girada de `giro`, com velocidade vertical até `vUp`
-    disparar(t, cx, cz, agua, n, rx, rz, giro, vUp) {
+    // n gotas na borda de uma elipse (rx, rz) girada de `giro` (ou espalhadas dentro dela, com dentro = true);
+    // sobem até `vUp` e saem para fora com até `vFora`
+    disparar(t, cx, cz, agua, n, rx, rz, giro, vUp, { dentro = false, vFora = 1.3, atraso = 0.3 } = {}) {
       for (let k = 0; k < n; k++) {
         const i = prox; prox = (prox + 1) % N;
-        const th = Math.random() * Math.PI * 2, ex = Math.cos(th) * rx, ez = Math.sin(th) * rz;
+        const th = Math.random() * Math.PI * 2, rr = dentro ? Math.sqrt(Math.random()) : 1 + (Math.random() - 0.5) * 0.12;
+        const ex = Math.cos(th) * rx * rr, ez = Math.sin(th) * rz * rr;
         const x = ex * Math.cos(giro) + ez * Math.sin(giro), z = -ex * Math.sin(giro) + ez * Math.cos(giro);
-        const fora = 0.4 + Math.random() * 0.9, sobe = vUp * (0.45 + Math.random() * 0.7);
+        const fora = vFora * (0.3 + Math.random() * 0.7), sobe = vUp * (0.4 + Math.random() * 0.7);
         p0[i * 3] = cx + x; p0[i * 3 + 1] = agua; p0[i * 3 + 2] = cz + z;
         const l = Math.hypot(x, z) || 1;
         v[i * 3] = x / l * fora; v[i * 3 + 1] = sobe; v[i * 3 + 2] = z / l * fora;
-        t0[i] = t + Math.random() * 0.35; vida[i] = 2 * sobe / G + 0.05; tam[i] = 0.035 + Math.random() * 0.07;
+        t0[i] = t + Math.random() * atraso; vida[i] = 2 * sobe / G + 0.05; tam[i] = t0m + Math.random() * (t1m - t0m);
       }
       geo.attributes.aS.needsUpdate = true;
     },
@@ -70,7 +74,7 @@ function respingos(N) {
         pos[i * 3] = p0[i * 3] + v[i * 3] * tau;
         pos[i * 3 + 1] = p0[i * 3 + 1] + v[i * 3 + 1] * tau - 0.5 * G * tau * tau;
         pos[i * 3 + 2] = p0[i * 3 + 2] + v[i * 3 + 2] * tau;
-        alfa[i] = 0.85 * Math.min(1, tau * 12) * (1 - tau / vida[i] * 0.6);
+        alfa[i] = AL * Math.min(1, tau * 12) * (1 - tau / vida[i] * 0.6);
       }
       geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true;
     },
@@ -115,20 +119,22 @@ export function telaAbertura() {
   };
   // entrada na água (01/12/2026, pedido do usuário): ondas circulares de verdade na superfície e espuma (no shader do mar,
   // uImp/uCab), respingos moderados (o ROV é baixado devagar), ondinhas em volta do umbilical e a luz do ROV sob a água
-  const resp = respingos(520); tl.cena.add(resp.pontos);
+  const resp = respingos(1400); tl.cena.add(resp.pontos);
+  const nevoa = respingos(260, { G: 2.2, tam: [0.18, 0.42], alfa: 0.28, suave: true }); tl.cena.add(nevoa.pontos);
   const luzAgua = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 }, uT: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: 'varying vec2 vUv; uniform float uA, uT; void main(){ float r = length(vUv - .5) * 2.; float a = pow(max(1. - r, 0.), 2.6) * uA * (.9 + .1 * sin(uT * 2.1)); gl_FragColor = vec4(vec3(1., .9, .72) * a, a); }' }));
   luzAgua.rotation.x = -Math.PI / 2; luzAgua.renderOrder = 4; tl.cena.add(luzAgua);
-  let mergulhou = false, afundou = false, rend = null;
+  let mergulhou = false, afundou = false, rend = null, borda = 0, peg = 0;
   const giro = { v: 0 }, pLuz = new THREE.Vector3(), pontaCabo = new THREE.Vector3();
+  let yAnt = Y0;
   tl.vinheta = () => 0.22;
   tl.estado = (p, imediato) => {
     gsap.killTweensOf(suporte.position);
     if (p < 0) {
       mergulhou = false; afundou = false; suporte.position.y = Y0;
-      oc.u.uImp.value.w = 0; oc.u.uCab.value.z = 0; resp.zerar(); luzAgua.material.uniforms.uA.value = 0;
+      oc.u.uImp.value.w = 0; oc.u.uCab.value.z = 0; oc.u.uPeg.value.w = 0; peg = 0; resp.zerar(); nevoa.zerar(); luzAgua.material.uniforms.uA.value = 0;
       gsap.killTweensOf(giro); giro.v = 0;
       irCam(tl, V(0.0, 1.6, 9.6), V(X0 - 0.75, 1.6, 0), 0, true);   // o alvo fica à esquerda do ROV: ele aparece à direita do título
       return;
@@ -149,8 +155,28 @@ export function telaAbertura() {
       rov.farol.emissiveIntensity = (t % 1.6) < 0.09 ? 6 : 0;   // sinalizador: um clarão curto a cada 1,6 s
     }
     // 1º contato (esquis): ondas, espuma e respingos; 2º, quando a flutuação afunda: mais respingos e as ondinhas no cabo
-    if (rov && !mergulhou && y + base < agua) { mergulhou = true; oc.u.uImp.value.set(X0, 0, t, 0.22); resp.disparar(t, X0, 0, agua, 260, 1.7, 1.3, GIRO, 3.4); }
-    if (mergulhou && !afundou && y + rov.alto * S < agua) { afundou = true; resp.disparar(t, X0, 0, agua, 260, 1.4, 1.1, GIRO, 2.8); }
+    // 1º contato: a água salta em volta do casco (gotas e névoa), nascem as ondas e a espuma
+    const RX = 0.27 * S, RZ = 0.31 * S, giroAgora = rov ? rov.grupo.rotation.y : GIRO;
+    if (rov && !mergulhou && y + base < agua) {
+      mergulhou = true; oc.u.uImp.value.set(X0, 0, t, 0.22);
+      resp.disparar(t, X0, 0, agua, 420, RX, RZ, giroAgora, 4.2, { vFora: 1.6, atraso: 0.18 });
+      nevoa.disparar(t, X0, 0, agua, 90, RX, RZ, giroAgora, 1.6, { vFora: 0.7, atraso: 0.25 });
+    }
+    // durante a travessia: respingo contínuo pela borda, proporcional à velocidade de descida
+    if (mergulhou && !afundou) {
+      borda += dt * 240 * Math.min(1, Math.abs(y - yAnt) / Math.max(dt, 1e-3) / 1.4);
+      if (borda >= 1) { const n = Math.floor(borda); borda -= n; resp.disparar(t, X0, 0, agua, n, RX, RZ, giroAgora, 2.6, { vFora: 1.1, atraso: 0.05 }); }
+    }
+    // a flutuação afunda: a água se fecha por cima e salta de dentro do contorno
+    if (mergulhou && !afundou && y + rov.alto * S < agua) {
+      afundou = true;
+      resp.disparar(t, X0, 0, agua, 300, RX * 0.9, RZ * 0.9, giroAgora, 3.2, { dentro: true, vFora: 0.9, atraso: 0.2 });
+      nevoa.disparar(t, X0, 0, agua, 70, RX * 0.8, RZ * 0.8, giroAgora, 1.3, { dentro: true, vFora: 0.5, atraso: 0.3 });
+    }
+    // água em volta do casco: sobe durante a travessia e assenta depois
+    peg += ((mergulhou && !afundou ? 1 : 0) - peg) * Math.min(1, dt * (mergulhou && !afundou ? 6 : 1.4));
+    oc.u.uPeg.value.set(RX, RZ, giroAgora, peg);
+    yAnt = y;
     // onde o umbilical cruza a água (ele sobe quase reto da terminação, inclinando um pouco para trás)
     if (afundou) oc.u.uCab.value.set(X0 + pontaCabo.x + 0.1, pontaCabo.z - 0.25, Math.min(0.022, oc.u.uCab.value.z + dt * 0.01));
     // a luz das lâmpadas do ROV vista de cima, sob a água, some com a profundidade
@@ -159,7 +185,7 @@ export function telaAbertura() {
     luzAgua.material.uniforms.uA.value = prof > 0 ? 0.95 * Math.exp(-prof * 0.3) * Math.min(1, prof * 3) : 0;
     luzAgua.material.uniforms.uT.value = t;
     luzAgua.position.set(pLuz.x, agua + 0.03, pLuz.z);
-    if (rend) resp.atualizar(t, agua, rend, tl.camera);
+    if (rend) { resp.atualizar(t, agua, rend, tl.camera); nevoa.atualizar(t, agua, rend, tl.camera); }
     olhar(tl);
   };
   return tl;
