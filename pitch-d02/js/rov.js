@@ -46,7 +46,7 @@ const HALO = (() => {
 function letreiro(txt, cor = 'rgba(27,78,104,.95)') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 192; const x = c.getContext('2d');
   x.fillStyle = cor; x.font = 'italic 800 150px "Archivo Variable", Arial, sans-serif'; x.textBaseline = 'middle';
-  x.fillText(txt, 10, 100);
+  x.textAlign = 'center'; x.fillText(txt, 256, 100);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 }
@@ -103,6 +103,9 @@ export function criarROV(peca, materialPulso) {
   const placa = new THREE.ExtrudeGeometry(lado, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 24 });
   placa.translate(0, 0, -0.006);
   for (const z of [-ZP, ZP]) malha(placa, M.chassi, g, P(0, 0, z));
+  // "D02" em branco na faixa lisa das placas, entre o vão da alça e o vão de baixo (na carenagem a placa o escondia)
+  const rotulo = letreiro('D02', 'rgba(255,255,255,.9)');
+  for (const sz of [-1, 1]) malha(new THREE.PlaneGeometry(0.16, 0.06), rotulo, g, P(0, 0.067, sz * (ZP + 0.0085)), [0, sz > 0 ? 0 : Math.PI, 0]);
   // travessas pretas embaixo (frente e trás) e no meio
   for (const x of [-0.21, 0.21]) malha(new THREE.BoxGeometry(0.024, 0.02, 2 * ZP), M.chassi, g, P(x, YB + 0.012, 0));
   malha(new THREE.BoxGeometry(0.3, 0.012, 0.03), M.chassi, g, P(0, YB + 0.008, 0));
@@ -113,8 +116,6 @@ export function criarROV(peca, materialPulso) {
   const carenagem = new THREE.ExtrudeGeometry(pegada, { depth: 0.1 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 5, curveSegments: 24 });
   carenagem.rotateX(-Math.PI / 2); carenagem.translate(0.01, 0.06 + b, 0);
   malha(carenagem, M.laranja, g);
-  const rotulo = letreiro('D02');   // nas duas laterais da carenagem (na frente ficaria sobre a cúpula)
-  for (const sz of [-1, 1]) malha(new THREE.PlaneGeometry(0.13, 0.049), rotulo, g, P(-0.02, 0.112, sz * 0.1362), [0, sz > 0 ? 0 : Math.PI, 0]);
 
   // câmera: cúpula transparente embutida na frente da carenagem, com a câmera e um LED vermelho dentro
   const YC = 0.075, RC = 0.068;
