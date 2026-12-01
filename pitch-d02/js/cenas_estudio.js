@@ -281,11 +281,11 @@ export function telaCustos() {
     tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 0,
     notas: '<i>O que faz a garrafa funcionar são os módulos Vicor: dois BCMs e seis DCMs. Aqui, um de cada, lado a lado. Pela tabela da Vicor, o BCM custa 1.129 dólares na unidade e cai para 768 a partir de 100 unidades: um terço a menos. O DCM a Vicor vende a partir de 25 unidades, por 273 dólares, e por 256 a partir de 100. Ou seja: em produção, o custo dos módulos cai.</i> Preços de tabela (MSRP) do site da Vicor em 30/11/2026, sem frete nem impostos; distribuidores cobram mais em compras pequenas. As duas peças estão na mesma escala.',
     // 01/12/2026, a pedido do usuário: os valores e os gráficos do BCM e do DCM ficam juntos (sem troca no clique), maiores
-    // (saiu o tópico "o que faz a garrafa funcionar"), e o 3D mostra uma peça de cada, real, girando junto, lado a lado,
+    // (saíram o tópico "o que faz a garrafa funcionar" e as etiquetas da fonte, que ficam nas notas), e o 3D mostra uma peça de cada, real, girando junto, lado a lado,
     // na mesma escala. Os dois entram em cascata desde a entrada (a tela não tem passos).
     html: coluna('quanto custam os módulos.', [
-      { d: 250, html: `BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}`, tag: 'tabela da Vicor', destaque: true },
-      { html: `DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}`, tag: 'tabela da Vicor', destaque: true },
+      { d: 250, html: `BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}`, destaque: true },
+      { html: `DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}`, destaque: true },
     ]),
   });
   fundoEstudio(tl.cena, 0x0d1726, 0x020306, 0x2a78d6, 0.3);
