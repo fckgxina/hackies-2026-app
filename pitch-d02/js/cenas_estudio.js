@@ -398,7 +398,7 @@ export function telaPorDentro() {
       { html: '<b>por fora</b>: tubo de alumínio Blue Robotics de 4″, fechado numa ponta por uma tampa cega.', tag: 'Ø 112 mm (103 por dentro) × 400 mm' },
       { p: 0, html: '<b>uma tampa de serviço</b> concentra tudo: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
       { p: 0, d: 300, html: '<b>por dentro</b>: o conjunto sai inteiro pela tampa de serviço; placa fria com os BCMs em cima e os DCMs embaixo.', tag: 'DEC-005' },
-      { p: 0, d: 600, html: '<b>peças reais</b>, com fabricante e datasheet: 0 interferências em 1.084 pares.', tag: 'verificação do modelo 3D · não é ensaio' },
+      { p: 0, d: 600, html: '<b>peças reais</b>, com fabricante e datasheet: 0 interferências em 1.068 pares.', tag: 'verificação do modelo 3D · não é ensaio' },
     ]),
   });
   fundoEstudio(tl.cena, 0x0f3346, 0x02090d, 0x6fc3ff, 0.32);
