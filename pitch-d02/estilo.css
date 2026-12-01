@@ -131,7 +131,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .grafico-reta text { fill: currentColor; opacity: .75; font-family: var(--mono); font-size: 11px; }
 .grafico-reta circle { fill: #ffffff; }
 .grafico-reta.compacto { max-height: 15.5vh; }   /* dois gráficos na mesma coluna (tela do DCM) */
-.coluna:has(.compacto) { top: 6vh; bottom: 6vh; gap: 2vh; }
+.coluna:has(.compacto), .coluna:has(.grafico-medio) { top: 6vh; bottom: 6vh; gap: 2vh; }
+/* dois gráficos que ocupam o que sobra da coluna (custos): metade da altura livre, no máximo 22vh */
+.grafico-reta.grafico-medio { max-height: min(22vh, calc(44vh - 160px)); }
 .grafico-janela .janela { fill: #ffffff; opacity: 0; transition: opacity 900ms var(--ease-out) 200ms; }
 .t.on .grafico-janela .janela { opacity: .08; }
 .medidor { width: 100%; max-width: 30vw; height: auto; margin-top: 12px; display: block; }

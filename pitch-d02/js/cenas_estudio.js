@@ -257,12 +257,13 @@ export function telaCalor() {
 
 // ============================================================ 9. custos: só os módulos (BCM e DCM) e a queda de preço em quantidade
 // gráfico de preço por quantidade (tabela da Vicor, 30/11/2026): eixo com a escala escrita (não começa em zero)
-function graficoPreco(rotulo, pts, eixo, marcas, nomes, compacto = false) {
+function graficoPreco(rotulo, pts, eixo, marcas, nomes, tamanho = '') {
   const [ymin, ymax] = eixo;
   const yP = (v) => (120 - (v - ymin) * (100 / (ymax - ymin))).toFixed(1);
   const f = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
   const [p0, p1] = [pts[0], pts[pts.length - 1]];
-  return `<svg class="grafico-reta${compacto ? ' compacto' : ''}" viewBox="0 0 320 150"${compacto ? ' preserveAspectRatio="xMinYMid meet"' : ''} aria-label="${rotulo}">
+  const classe = tamanho === 'medio' ? ' grafico-medio' : tamanho ? ' compacto' : '';
+  return `<svg class="grafico-reta${classe}" viewBox="0 0 320 150"${classe ? ' preserveAspectRatio="xMinYMid meet"' : ''} aria-label="${rotulo}">
       <line class="eixo" x1="40" y1="120" x2="310" y2="120"/><line class="eixo" x1="40" y1="12" x2="40" y2="120"/>
       <path class="reta" d="M${pts.map(([x, v]) => `${x} ${yP(v)}`).join(' L')}"/>
       ${pts.map(([x, v]) => `<circle cx="${x}" cy="${yP(v)}" r="4"/>`).join('')}
@@ -273,18 +274,18 @@ function graficoPreco(rotulo, pts, eixo, marcas, nomes, compacto = false) {
 }
 export function telaCustos() {
   const grafBcm = graficoPreco('preço do BCM por quantidade: 1.128,73 dólares em 1 unidade, 896,78 em 10, 818,33 em 25 e 767,54 em 100',
-    [[60, 1128.73], [130, 896.78], [200, 818.33], [290, 767.54]], [700, 1150], ['1.150', '700'], ['1 un.', '10', '25', '100 un.'], true);
+    [[60, 1128.73], [130, 896.78], [200, 818.33], [290, 767.54]], [700, 1150], ['1.150', '700'], ['1 un.', '10', '25', '100 un.'], 'medio');
   const grafDcm = graficoPreco('preço do DCM por quantidade: 273,09 dólares a partir de 25 unidades e 256,14 a partir de 100',
-    [[90, 273.09], [270, 256.14]], [240, 280], ['280', '240'], ['25 un.', '100 un.'], true);
+    [[90, 273.09], [270, 256.14]], [240, 280], ['280', '240'], ['25 un.', '100 un.'], 'medio');
   const tl = novaTela({
-    tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 1,
+    tema: 'escuro', nome: 'Custos', tempo: '0:25', passos: 0,
     notas: '<i>O que faz a garrafa funcionar são os módulos Vicor: dois BCMs e seis DCMs. Aqui, um de cada, lado a lado. Pela tabela da Vicor, o BCM custa 1.129 dólares na unidade e cai para 768 a partir de 100 unidades: um terço a menos. O DCM a Vicor vende a partir de 25 unidades, por 273 dólares, e por 256 a partir de 100. Ou seja: em produção, o custo dos módulos cai.</i> Preços de tabela (MSRP) do site da Vicor em 30/11/2026, sem frete nem impostos; distribuidores cobram mais em compras pequenas. As duas peças estão na mesma escala.',
-    // 01/12/2026, a pedido do usuário: os valores e os gráficos do BCM e do DCM ficam juntos (sem troca no clique), e o 3D
-    // mostra uma peça de cada, real, girando devagar lado a lado, na mesma escala
+    // 01/12/2026, a pedido do usuário: os valores e os gráficos do BCM e do DCM ficam juntos (sem troca no clique), maiores
+    // (saiu o tópico "o que faz a garrafa funcionar"), e o 3D mostra uma peça de cada, real, girando junto, lado a lado,
+    // na mesma escala. Os dois entram em cascata desde a entrada (a tela não tem passos).
     html: coluna('quanto custam os módulos.', [
-      { html: 'o que faz a garrafa funcionar: <b>2 BCM</b> e <b>6 DCM</b> da Vicor.', tag: 'DEC-006' },
-      { p: 0, html: `BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}`, tag: 'tabela da Vicor · 30/11/2026', destaque: true },
-      { p: 0, html: `DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}`, tag: 'tabela da Vicor · 30/11/2026', destaque: true },
+      { d: 250, html: `BCM: <b>US$ 1.129</b> na unidade, <b>US$ 768</b> a partir de 100 (<b>−32 %</b>).${grafBcm}`, tag: 'tabela da Vicor', destaque: true },
+      { html: `DCM: vendido a partir de 25 unidades, <b>US$ 273</b>; a partir de 100, <b>US$ 256</b> (<b>−6 %</b>).${grafDcm}`, tag: 'tabela da Vicor', destaque: true },
     ]),
   });
   fundoEstudio(tl.cena, 0x0d1726, 0x020306, 0x2a78d6, 0.3);
@@ -301,7 +302,7 @@ export function telaCustos() {
     const bcm = pb.criar(), dcm = pd.criar();
     const rB = Math.hypot(pb.tamanho.x, pb.tamanho.z) / 2, rD = Math.hypot(pd.tamanho.x, pd.tamanho.z) / 2, folga = 0.018;
     const xB = -(rD + folga / 2) + (rD - rB) / 2 - 0.005, xD = xB + rB + rD + folga;
-    for (const [peca, x, fase] of [[bcm, xB, 0], [dcm, xD, 1.9]]) {
+    for (const [peca, x, fase] of [[bcm, xB, 0], [dcm, xD, 0]]) {   // mesma fase: as duas giram juntas
       const pv = new THREE.Group(); pv.position.x = x; pv.userData.fase = fase; pv.add(peca); mesa.add(pv); pivos.push(pv);
     }
     mesa.position.x = -(xB + xD) / 2 + 0.02;   // um pouco à direita: a ponta do BCM, ao girar, não chega à coluna
