@@ -52,7 +52,7 @@
     return { min, max, media: Math.round((min + max) / 2), nQ: q.length, mediaSimples, quedaPonderada: (qMax - qMin) / qMax, qMax, qMin,
       estMin: soma('sMin', (i) => i.tipo === 'estimativa'), estMax: soma('sMax', (i) => i.tipo === 'estimativa') };
   }
-  HK.custosGarrafa = { ITENS, resumo };
+  HK.custosGarrafa = { ITENS, resumo, usd };
 
   const TIPO = { quantidade: ['faixa por quantidade', 'info'], estimativa: ['estimativa', 'warning'], fixo: ['preço único', 'neutral'] };
 
@@ -68,7 +68,7 @@
         <td>${U.chip(TIPO[i.tipo][0], TIPO[i.tipo][1])}</td></tr>`;
     };
     el.innerHTML = `
-      <div class="toolbar"><p class="muted" style="margin:0">Custo estimado de <b>uma garrafa</b>, em dólares, com preços públicos consultados em 30/11/2026 (DigiKey, tabela da Vicor e loja Blue Robotics), <b>sem frete nem impostos de importação</b>. Não é gasto da equipe: não entra em <a href="#/gastos">Gastos do projeto</a> nem no rateio.</p></div>
+      <div class="toolbar"><p class="muted" style="margin:0">Custo estimado de <b>uma garrafa</b>, em dólares, com preços públicos consultados em 30/11/2026 (DigiKey, tabela da Vicor e loja Blue Robotics), <b>sem frete nem impostos de importação</b>. É uma estimativa do produto, não um gasto da equipe.</p></div>
       <div class="cards cols-4">
         ${U.kpi('Mínimo por garrafa', usd(r.min, 0), 'lote de produção (módulos na faixa de 100+)', { icon: 'wallet' })}
         ${U.kpi('Média', usd(r.media, 0), 'ponto médio entre mínimo e máximo', { icon: 'wallet' })}

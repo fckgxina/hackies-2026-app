@@ -21,7 +21,7 @@ Regras:
 4. As larguras são medidas na **área de conteúdo** (*container query* em `.view`), não na janela, porque o menu lateral ocupa espaço.
 5. Cards da mesma fileira têm **a mesma altura**.
 
-Contagens atuais: Visão geral com 6 atalhos (`cols-6`), 4 indicadores (`cols-4`) e painéis em `cols-2`. Solicitações com 6 indicadores (`cols-6`). Gastos com 8 indicadores (`cols-4`), análise por item em `cols-3`, orçamento em `cols-4` e compras em `cols-2` (5 cards: o último ocupa a linha). Documentos com 4 indicadores (`cols-4`), barra de categorias e lista subdividida por categoria. Entregáveis em `cols-3` (cards com rodapé alinhado: andamento das solicitações + ações). Custo da garrafa com 4 indicadores (`cols-4`), 2 painéis (`cols-2`) e a tabela da lista de materiais.
+Contagens atuais: Visão geral com 6 atalhos (`cols-6`; desde 01/12/2026 "Custo da garrafa" no lugar de "Gastos"), 4 indicadores (`cols-4`: solicitações pendentes e custo mínimo, médio e máximo da garrafa) e painéis em `cols-2`. A tela Gastos do projeto saiu do menu em 01/12/2026 (código e dados guardados). Solicitações com 6 indicadores (`cols-6`). Gastos com 8 indicadores (`cols-4`), análise por item em `cols-3`, orçamento em `cols-4` e compras em `cols-2` (5 cards: o último ocupa a linha). Documentos com 4 indicadores (`cols-4`), barra de categorias e lista subdividida por categoria. Entregáveis em `cols-3` (cards com rodapé alinhado: andamento das solicitações + ações). Custo da garrafa com 4 indicadores (`cols-4`), 2 painéis (`cols-2`) e a tabela da lista de materiais.
 
 ## 2. Anatomia dos componentes
 

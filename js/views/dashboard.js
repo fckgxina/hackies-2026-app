@@ -8,13 +8,14 @@
   HK.views.dashboard = {
     async render(el, route, alive) {
       const vis = HK.perm.visitante(); // visitante: vê tudo, menos o histórico (RLS não libera) e o vault local
-      const [tickets, itens, contribs, entregaveis, documentos, hist] = await Promise.all([
-        HK.db.list('tickets'), HK.db.list('itens'), HK.db.list('contribuicoes'), HK.db.list('entregaveis', { order: 'prazo', asc: true }),
+      const [tickets, entregaveis, documentos, hist] = await Promise.all([
+        HK.db.list('tickets'), HK.db.list('entregaveis', { order: 'prazo', asc: true }),
         HK.db.list('documentos'), vis ? [] : HK.db.list('historico', { limit: 10 }),
       ]);
       if (!alive()) return;
 
-      const fin = HK.finance.resumo({ itens, contribs, integrantes: HK.integrantesRateio(), categorias: HK.state.categorias, orcamento: HK.state.config.orcamento_centavos });
+      // custo estimado da garrafa (views/custos.js); os gastos da equipe saíram do painel em 01/12/2026
+      const cg = HK.custosGarrafa.resumo(), usd = HK.custosGarrafa.usd;
       const pend = tickets.filter((t) => ['Nova', 'Em análise', 'Em andamento'].includes(t.status));
       const urg = pend.filter((t) => t.prioridade === 'Urgente').length;
 
@@ -40,7 +41,7 @@
         <h2 class="section-title">Atalhos</h2>
         <div class="cards ${vis ? 'cols-4' : 'cols-6'}">
           <a class="shortcut" href="#/solicitacoes">${U.icon('inbox')}<span>Solicitações</span></a>
-          <a class="shortcut" href="#/gastos">${U.icon('wallet')}<span>Gastos</span></a>
+          <a class="shortcut" href="#/custos">${U.icon('wallet')}<span>Custo da garrafa<small>por garrafa, em US$</small></span></a>
           <a class="shortcut" href="#/documentos">${U.icon('file')}<span>Documentos</span></a>
           <a class="shortcut" href="#/entregaveis">${U.icon('flag')}<span>Entregáveis</span></a>
           ${vis ? '' : `<a class="shortcut" href="#/apresentacao">${U.icon('slides')}<span>Apresentação<small>pitch D02</small></span></a>
@@ -50,17 +51,9 @@
         <h2 class="section-title">Situação atual</h2>
         <div class="cards cols-4">
           ${U.kpi('Solicitações pendentes', String(pend.length), urg ? `<span class="overdue">${urg} urgente${urg > 1 ? 's' : ''}</span>` : 'nenhuma urgente', { icon: 'inbox', tone: urg ? 'critical' : '' })}
-          ${U.kpi('Gastos realizados', U.brl(fin.totais.realizado), `${fin.contagem.comprados} item(ns) comprado(s)`, { icon: 'wallet' })}
-          ${U.kpi('Gastos planejados', U.brl(fin.totais.estimado), `estimado · a comprar ${U.brl(fin.totais.previsto)}`, { icon: 'chart' })}
-          ${(() => {
-            const part = fin.membros.filter((m) => m.participa);
-            if (!part.length) return U.kpi('Cota por integrante', '—', 'ninguém com login ativo no rateio', { icon: 'users' });
-            const vals = part.map((m) => m.devidoEstimado);
-            const iguais = Math.max(...vals) - Math.min(...vals) <= 1;
-            return iguais
-              ? U.kpi('Cota por integrante', U.brl(Math.max(...vals)), `estimada · dividida entre ${part.length}`, { icon: 'users' })
-              : U.kpi('Cota por integrante', `${U.brl(Math.min(...vals))} – ${U.brl(Math.max(...vals))}`, '<a href="#/gastos">varia: há gastos individuais</a>', { icon: 'users' });
-          })()}
+          ${U.kpi('Custo mínimo da garrafa', usd(cg.min, 0), 'lote de produção · só peças', { icon: 'wallet' })}
+          ${U.kpi('Custo médio da garrafa', usd(cg.media, 0), 'entre o mínimo e o máximo', { icon: 'chart' })}
+          ${U.kpi('Custo máximo da garrafa', usd(cg.max, 0), '<a href="#/custos">uma garrafa só · ver a lista</a>', { icon: 'wallet' })}
         </div>
 
         <div class="cards cols-2">

@@ -112,7 +112,7 @@
   const NAV = [
     { route: '', label: 'Visão geral', icon: 'home', view: 'dashboard' },
     { route: 'solicitacoes', label: 'Solicitações', icon: 'inbox', view: 'solicitacoes' },
-    { route: 'gastos', label: 'Gastos do projeto', icon: 'wallet', view: 'gastos' },
+    // "Gastos do projeto" saiu do menu em 01/12/2026, a pedido de Willyans; a tela (views/gastos.js) e os dados continuam guardados
     { route: 'custos', label: 'Custo da garrafa', icon: 'wallet', view: 'custos' },
     { route: 'documentos', label: 'Documentos', icon: 'file', view: 'documentos' },
     { route: 'entregaveis', label: 'Entregáveis', icon: 'flag', view: 'entregaveis' },
