@@ -1,11 +1,11 @@
-/* Monta as telas do roteiro (latex/roteiro-pitch/) e começa. A 11 (a garrafa, aberta) é livre: o mouse gira e escolhe peças.
- * As telas do barramento e do calor saíram da apresentação a pedido do usuário (01/12/2026); o código delas continua em
- * cenas_estudio.js (telaBarramento, telaCalor), fora desta lista. */
+/* Monta as telas do roteiro (latex/roteiro-pitch/) e começa. A 9 (a garrafa, aberta) é livre: o mouse gira e escolhe peças.
+ * Saíram da apresentação a pedido do usuário (01/12/2026), com o código preservado fora desta lista: barramento e calor
+ * (cenas_estudio.js: telaBarramento, telaCalor), decisões (cenas_estudio.js: telaDecisoes) e o que falta (cenas_mar.js: telaOQueFalta). */
 import { criarMotor } from './motor.js';
-import { telaAbertura, telaOQueFalta, telaPerguntas } from './cenas_mar.js';
+import { telaAbertura, telaPerguntas } from './cenas_mar.js';
 import { telaDesafio, telaDoisEstagios, telaDCM } from './cenas_logica.js';
 import { telaExplorar } from './cena_explorar.js';
-import { telaBCM, telaCaminho, telaCustos, telaPorDentro, telaDecisoes } from './cenas_estudio.js';
+import { telaBCM, telaCaminho, telaCustos, telaPorDentro } from './cenas_estudio.js';
 
 const $ = (s) => document.querySelector(s);
 // as texturas de texto do 3D são desenhadas ao montar as telas: espera as fontes (senão saem na fonte reserva)
@@ -19,7 +19,7 @@ const motor = criarMotor({
   },
 });
 [telaAbertura, telaDesafio, telaDoisEstagios, telaBCM, telaDCM, telaCaminho, telaCustos,
-  telaPorDentro, telaDecisoes, telaOQueFalta, telaExplorar, telaPerguntas].forEach((f) => motor.registrar(f()));
+  telaPorDentro, telaExplorar, telaPerguntas].forEach((f) => motor.registrar(f()));
 
 try {
   await motor.preparar();

@@ -80,7 +80,23 @@ export function telaDoisEstagios() {
 
 // ============================================================ 6. DCM: a garrafa inteira, com os seis DCMs acesos
 export function telaDCM() {
-  const grafico = `<svg class="grafico-reta" viewBox="0 0 320 150" aria-label="reta de carga do DCM">
+  // janela do barramento (adaptado de latex/proposta-d02/figuras/graf-janela.tex): o BCM divide por 16, e toda a faixa
+  // de entrada dele (500–800 V) cai dentro da janela de entrada do DCM (16–50 V). Ponto de projeto: 600 V → 37,1 V
+  // com 2 BCMs a ≈ 22 A (estimativa, REF-078). Eixos: V_HI 480–820 → x 40–310; barramento 10–56 V → y 112–12.
+  const janela = `<svg class="grafico-reta grafico-janela compacto" viewBox="0 0 320 132" preserveAspectRatio="xMinYMid meet" aria-label="tensão do barramento em função da entrada: de 31,3 V com 500 V a 50 V com 800 V, sempre dentro da janela do DCM de 16 a 50 V; com 600 V, 37,1 V">
+      <rect class="janela" x="40" y="25" width="270" height="74"/>
+      <line class="eixo" x1="40" y1="25" x2="310" y2="25" stroke-dasharray="4 3"/><line class="eixo" x1="40" y1="99" x2="310" y2="99" stroke-dasharray="4 3"/>
+      <line class="eixo" x1="55.9" y1="12" x2="55.9" y2="112" stroke-dasharray="1.5 3"/><line class="eixo" x1="294.1" y1="12" x2="294.1" y2="112" stroke-dasharray="1.5 3"/>
+      <line class="eixo" x1="40" y1="112" x2="310" y2="112"/><line class="eixo" x1="40" y1="12" x2="40" y2="112"/>
+      <path class="reta" d="M55.9 65.8 L294.1 25"/>
+      <circle cx="135.3" cy="53.1" r="4.5"/>
+      <text x="46" y="18">barramento = entrada ÷ 16</text>
+      <text x="141" y="69">600 V → 37,1 V</text>
+      <text x="166" y="93">janela do DCM</text>
+      <text x="0" y="29">50 V</text><text x="0" y="103">16 V</text>
+      <text x="40" y="127">500 V</text><text x="120" y="127">entrada do BCM</text><text x="276" y="127">800 V</text>
+    </svg>`;
+  const grafico = `<svg class="grafico-reta compacto" viewBox="0 0 320 150" preserveAspectRatio="xMinYMid meet" aria-label="reta de carga do DCM">
       <line class="eixo" x1="40" y1="120" x2="310" y2="120"/><line class="eixo" x1="40" y1="12" x2="40" y2="120"/>
       <path class="reta" d="M40 22 L300 110"/>
       <line class="eixo" x1="243" y1="120" x2="243" y2="91" stroke-dasharray="3 3"/>
@@ -90,9 +106,9 @@ export function telaDCM() {
     </svg>`;
   const tl = novaTela({
     nome: 'DCM', tempo: '0:35', passos: 2, cliques: [1], tema: 'escuro',
-    notas: '<i>O DCM é quem regula: aceita de 16 a 50 volts e entrega 15 volts fixos. Se os 600 volts oscilarem, o barramento muda, mas a saída não. São os seis módulos acesos embaixo da placa. (clique) Seis módulos dividem 100 ampères sem fio de comunicação: cada um abaixa um pouco a tensão quando a corrente sobe — é a reta de carga. Cada um fica com 16,7 ampères, 78 % do que aguenta. (clique) Se um falhar em aberto, os outros cinco ainda entregam 107 ampères.</i>',
+    notas: '<i>O DCM é quem regula: aceita de 16 a 50 volts e entrega 15 volts fixos. O gráfico mostra o barramento: o BCM divide a entrada por 16, então qualquer valor entre 500 e 800 volts cai dentro da janela do DCM; com 600 volts, são 37,1. Se os 600 volts oscilarem, o barramento muda, mas a saída não. São os seis módulos acesos embaixo da placa. (clique) Seis módulos dividem 100 ampères sem fio de comunicação: cada um abaixa um pouco a tensão quando a corrente sobe — é a reta de carga. Cada um fica com 16,7 ampères, 78 % do que aguenta. (clique) Se um falhar em aberto, os outros cinco ainda entregam 107 ampères.</i>',
     html: coluna('DCM: a regulação.', [
-      { html: 'aceita <b>16–50 V</b> e entrega <b>15 V fixos</b>: a variação da entrada não chega ao ROV.', tag: 'datasheet · DCM3623T50M17C2T00' },
+      { html: `aceita <b>16–50 V</b> e entrega <b>15 V fixos</b>: a variação da entrada não chega ao ROV.${janela}`, tag: 'datasheets Vicor · BCM K = 1/16 · DCM3623T50M17C2T00' },
       { p: 0, html: `6 em paralelo dividem 100 A sozinhos, pela <b>reta de carga</b>: 16,7 A cada (78 %).${grafico}`, tag: 'datasheet · cálculo', destaque: true },
       { p: 1, html: 'se um falhar em aberto, os 5 restantes entregam até <b>107 A</b>.', tag: 'cálculo · redundância N−1' },
     ]),

@@ -10,10 +10,10 @@
   Abrir:  python -m http.server 5173 --directory app-web   →   http://localhost:5173/pitch-d02/
   Clique: metade direita da tela vai para a próxima TELA · metade esquerda (ou botão direito) volta. Dentro de cada tela,
   os itens aparecem sozinhos, um de cada vez, em cascata (~0,8 s); os que trocam o assunto (BCM → DCM etc., `cliques` da tela) esperam o clique;
-  a tela 11 avança peça a peça no clique.
-  Tela 11 (a garrafa, aberta): um clique (ou →) vai para a próxima peça da sequência; duplo clique numa peça abre aquela; arrastar gira.
+  a tela 9 avança peça a peça no clique.
+  Tela 9 (a garrafa, aberta): um clique (ou →) vai para a próxima peça da sequência; duplo clique numa peça abre aquela; arrastar gira.
   Teclas: → espaço Enter avançam · ← volta · F tela cheia · N notas do apresentador
-          R recomeça a tela · 1–9, 0 (10), - (11), = (12) pulam para a tela. Sem contador nem alças na tela (o número está nas notas).
+          R recomeça a tela · 1–9 e 0 (10) pulam para a tela. Sem contador nem alças na tela (o número está nas notas).
   Layout: texto sempre na coluna da esquerda; o 3D desenha à direita (setViewOffset). Nada de figura por cima de texto.
 -->
 <script type="importmap">{"imports":{
@@ -21,7 +21,7 @@
   "three/addons/":"../vendor/three@0.170.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="../vendor/@fontsource-variable/archivo@5.3.0/wdth.css">
 <link rel="stylesheet" href="../vendor/@fontsource/geist-mono@5.3.0/400.css">
-<link rel="stylesheet" href="estilo.css?v=12">
+<link rel="stylesheet" href="estilo.css?v=15">
 <script src="../vendor/gsap@3.15.1/dist/gsap.min.js"></script>
 <script src="../vendor/gsap@3.15.1/dist/CustomEase.min.js"></script>
 </head>
@@ -34,6 +34,6 @@
 </div>
 <div id="notas" hidden></div>
 <div id="carga"><div class="carga-num">0</div><div class="carga-rot">[ preparando os mundos ]</div></div>
-<script type="module" src="js/principal.js?v=30"></script>
+<script type="module" src="js/principal.js?v=33"></script>
 </body>
 </html>

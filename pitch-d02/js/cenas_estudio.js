@@ -140,9 +140,10 @@ export function telaCaminho() {
     tema: 'escuro', nome: 'O caminho', tempo: '0:20', passos: 2,
     notas: '<i>Resumindo o caminho: entram 600 volts e 2,8 ampères pela tampa de serviço. (clique) Os BCMs transformam isso em 37,5 volts e 44 ampères. (clique) Os seis DCMs entregam 15 volts e 100 ampères no conector do ROV. A corrente sobe à medida que a tensão cai: por isso a saída usa barras de cobre e conectores de 250 ampères.</i>',
     html: coluna('o caminho da energia.', [
-      { html: '<b>600 V · 2,8 A</b> entram pela tampa de serviço e vão aos BCMs.', tag: 'rendimento estimado de 88,8 %' },
-      { p: 0, html: '<span class="azul"><b>37,5 V · 44 A</b></span> no barramento, até os DCMs.' },
-      { p: 1, html: '<b>15 V · 100 A</b> pelas barras de cobre até o conector do ROV.', destaque: true },
+      // cada valor na cor do seu trecho da linha (pedido do usuário, 01/12/2026)
+      { html: '<span class="etapa-600"><b>600 V · 2,8 A</b></span> entram pela tampa de serviço e vão aos BCMs.', tag: 'rendimento estimado de 88,8 %' },
+      { p: 0, html: '<span class="etapa-37"><b>37,5 V · 44 A</b></span> no barramento, até os DCMs.' },
+      { p: 1, html: '<span class="etapa-15"><b>15 V · 100 A</b></span> pelas barras de cobre até o conector do ROV.', destaque: true },
     ]),
   });
   fundoEstudio(tl.cena, 0x0b1a26, 0x010204, 0x5ab0ff, 0.22);
@@ -153,13 +154,14 @@ export function telaCaminho() {
   const cores = [];
   const tuboGeo = new THREE.TubeGeometry(curva, 600, 0.0016, 8, false);
   for (let i = 0; i <= 600; i++) {
-    const u = i / 600; const c = u < 0.575 ? new THREE.Color(0xf5b301) : u < 0.843 ? new THREE.Color(0x4a9cff) : new THREE.Color(0xffffff);
+    const u = i / 600; const c = u < 0.575 ? new THREE.Color(0xf5b301) : u < 0.843 ? new THREE.Color(0x4a9cff) : new THREE.Color(0x34d17a);   // 600 V · 37,5 V · 15 V
     for (let j = 0; j <= 8; j++) cores.push(c.r, c.g, c.b);
   }
   tuboGeo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
-  const tuboMat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { uAte: { value: 0 }, uT: { value: 0 } },
+  const tuboMat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, uniforms: { uAte: { value: 0 }, uT: { value: 0 }, uOp: { value: 0 } },
     vertexShader: 'attribute vec3 color; varying vec3 vC; varying float vU; void main(){ vC = color; vU = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: 'varying vec3 vC; varying float vU; uniform float uAte, uT; void main(){ if (vU > uAte) discard; float p = .65 + .35 * sin(vU * 160. - uT * 9.); gl_FragColor = vec4(vC * 3. * p, .95); }' });
+    // a ponta da linha nasce esfumada (some em 6 % do comprimento); com uAte = 1 o caminho fica inteiro e opaco
+    fragmentShader: 'varying vec3 vC; varying float vU; uniform float uAte, uT, uOp; void main(){ float ponta = uAte * 1.06; float a = (1. - smoothstep(ponta - .06, ponta, vU)) * uOp; if (a < .004) discard; float p = .65 + .35 * sin(vU * 160. - uT * 9.); gl_FragColor = vec4(vC * 3. * p, .95 * a); }' });
   const tubo = new THREE.Mesh(tuboGeo, tuboMat); tubo.renderOrder = 20; caminho.add(tubo);
   const faisca = new THREE.Mesh(new THREE.SphereGeometry(0.006, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2c0).multiplyScalar(8), depthTest: false }));
   faisca.renderOrder = 21; caminho.add(faisca);
@@ -169,19 +171,24 @@ export function telaCaminho() {
   };
   const pegar = async () => { g = await garrafaCompartilhada(); tl.cena.add(g.raiz); g.cortar(true); g.explodir(0); g.raiz.rotation.set(0, 0, 0); };
   tl.entrar = () => { pegar(); };
-  // o caminho inteiro já aparece montado (pedido do usuário); só os tópicos da coluna entram aos poucos.
-  // A câmera faz um movimento só, contínuo e lento, ao entrar na tela; a faísca corre o caminho em laço.
-  const est = { ate: 1, pulso: 0 };
+  // A linha nasce aos poucos ao entrar na tela: um traço contínuo da tampa de serviço ao conector do ROV, com a ponta
+  // esfumada e a faísca na frente (pedido do usuário, 01/12/2026); não há passos: o texto entra sozinho.
+  // A câmera faz um movimento só, contínuo e lento (16 s); depois a faísca corre o caminho em laço.
+  const est = { ate: 0, op: 0, pulso: 0 };
   tl.estado = (p) => {
     if (p < 0) {
-      irCam(tl, V(-0.42, 0.24, 0.42), V(-0.05, 0, 0), 0, true);
-      irCam(tl, V(0.3, 0.28, 0.6), V(0.05, -0.005, 0), 9, false, 'sine.inOut');
+      gsap.killTweensOf(est); est.ate = 0; est.op = 0; est.pulso = 0;
+      gsap.to(est, { op: 1, duration: D(1.2), ease: 'sine.out' });
+      gsap.to(est, { ate: 1, duration: D(6.5), delay: D(0.4), ease: 'sine.inOut' });
+      irCam(tl, V(-0.32, 0.25, 0.5), V(-0.04, 0, 0), 0, true);
+      irCam(tl, V(0.22, 0.28, 0.62), V(0.04, -0.005, 0), 16, false, 'sine.inOut');
     }
   };
   tl.atualizar = (dt, t) => {
-    tuboMat.uniforms.uAte.value = est.ate; tuboMat.uniforms.uT.value = t;
-    est.pulso = (est.pulso + dt / 4.8) % 1;
-    const u = Math.min(est.pulso, est.ate);
+    tuboMat.uniforms.uAte.value = est.ate; tuboMat.uniforms.uT.value = t; tuboMat.uniforms.uOp.value = est.op;
+    if (est.ate < 1) est.pulso = est.ate; else est.pulso = (est.pulso + dt / 4.8) % 1;   // a faísca puxa a linha
+    faisca.visible = est.op > 0.02;
+    const u = est.pulso;
     curva.getPointAt(u, faisca.position);
     faisca.scale.setScalar(1 + Math.sin(t * 20) * 0.25);
     olhar(tl);
