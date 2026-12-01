@@ -387,11 +387,14 @@ export function telaComparacao() {
 
 // ============================================================ 10. por dentro da garrafa: abre só pela tampa de serviço
 // suavização 0→1 entre a e b (smootherstep)
+const CAM_DENTRO = V(0.30, 0.40, 1.62), ALVO_DENTRO = V(0.30, -0.02, 0);
 const fase = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 export function telaPorDentro() {
   const tl = novaTela({
     // sem clique (pedido do usuário, 01/12/2026): a garrafa abre sozinha e, depois de um tempo aberta, fecha sozinha
-    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, espera: { 1: 4.2 },   // fecha ≈ 1 s depois de aberta (pedido do usuário: demorava demais)
+    // câmera parada e garrafa com a tampa de serviço para a direita (pedido do usuário, 01/12/2026): a câmera às vezes
+    // pegava a garrafa girada pela tela anterior (a comparação gira a garrafa compartilhada) e mostrava a tampa para a frente ou à esquerda
+    tema: 'escuro', nome: 'Por dentro', tempo: '0:25', passos: 2, espera: { 1: 4.2 }, parada: true,   // fecha ≈ 1 s depois de aberta (pedido do usuário: demorava demais)
     notas: '<i>Por fora, a garrafa é um tubo comercial de alumínio de 4 polegadas, fechado numa ponta por uma tampa cega. (clique) A outra ponta é a tampa de serviço, que concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados. Por dentro, o conjunto sai inteiro por essa tampa: a placa fria, com os BCMs em cima e os DCMs embaixo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças.</i>',
     // a tela mostra e fala da garrafa por fora e por dentro (pedido do usuário, 01/12/2026); o detalhe de cada peça fica na garrafa aberta
     html: coluna('a garrafa, por fora e por dentro.', [
@@ -445,11 +448,10 @@ export function telaPorDentro() {
   tl.estado = (p, imediato) => {
     gsap.killTweensOf(est);
     gsap.to(est, { e: p === 0 ? 1 : 0, duration: imediato ? 0 : D(p === 0 ? 3.0 : 2.4), ease: 'none' });
-    if (p < 0) { irCam(tl, V(-0.35, 0.22, 0.62), V(0, 0, 0), 0, true); irCam(tl, V(-0.22, 0.26, 0.74), V(0.03, 0, 0), 6, false, 'sine.inOut'); }
-    else if (p === 0) irCam(tl, V(0.24, 0.45, 1.78), V(0.29, 0.0, 0), 3.4, imediato, 'sine.inOut');
-    else irCam(tl, V(0.62, 0.06, 0.16), V(0.22, 0, 0), 2.4, imediato);
+    // um enquadramento só, fixo, que cabe a garrafa fechada e aberta (o conjunto sai pela direita, até x ≈ 0,75 m)
+    irCam(tl, CAM_DENTRO, ALVO_DENTRO, 0, true);
   };
-  tl.atualizar = () => { abrir(est.e); olhar(tl); };
+  tl.atualizar = () => { if (g) g.raiz.rotation.set(0, 0, 0); abrir(est.e); olhar(tl); };
   return tl;
 }
 

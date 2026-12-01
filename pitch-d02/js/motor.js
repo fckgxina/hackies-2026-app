@@ -331,7 +331,7 @@ export function criarMotor({ canvas, camada, svgAlcas, hud, notas, aoProgresso }
     tela.atualizar?.(dt, t, passo);
     renderer.setRenderTarget(alvo);
     const cam = tela.camera, a = tela.alvo;
-    const respira = !tela.interativa && a && !REDUZIR;
+    const respira = !tela.interativa && !tela.parada && a && !REDUZIR;   // parada: câmera fixa (tela Por dentro)
     if (respira) {
       const d = Math.min(cam.position.distanceTo(a), 3) * 0.014;
       vResp.set(Math.sin(t * 0.23) * d, Math.sin(t * 0.17 + 1.3) * d * 0.6, Math.cos(t * 0.19) * d * 0.5);
