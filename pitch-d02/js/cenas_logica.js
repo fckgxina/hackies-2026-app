@@ -33,8 +33,8 @@ export function telaDesafio() {
   tl.entrar = () => { pegar(); };
   tl.alcas = [{ alvo: () => g && g.caixaDe(g.malhas), rotulo: 'garrafa · Ø 112 × 400 mm · 1.500 W', de: -1, margem: 8 }];
   tl.estado = (p, imediato) => {
-    // um movimento só, desde a entrada (o tópico da tampa saiu a pedido do usuário em 01/12/2026)
-    if (p < 0) { irCam(tl, V(0.02, 0.16, 0.78), V(0.02, 0, 0), 0, true); irCam(tl, V(0.07, 0.15, 0.7), V(0.04, 0, 0), 7, false, 'sine.inOut'); }
+    // um movimento só, desde a entrada: da garrafa inteira até a tampa de serviço, com os conectores (pedido do usuário, 01/12/2026)
+    if (p < 0) { irCam(tl, V(0.02, 0.16, 0.78), V(0.02, 0, 0), 0, true); irCam(tl, V(0.56, 0.11, 0.34), V(0.2, 0, 0), 11, false, 'sine.inOut'); }
   };
   tl.atualizar = (dt, t) => { if (g) g.raiz.rotation.y = Math.sin(t * 0.25) * 0.18; olhar(tl); };
   return tl;

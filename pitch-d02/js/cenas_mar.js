@@ -42,7 +42,7 @@ export function telaAbertura() {
     notas: 'Na tela: a garrafa pendurada pelo umbilical sobre o mar, ao amanhecer; a energia desce pelo cabo. Fala: <i>Boa tarde. Somos a equipe do desafio D02. Nossa proposta é uma garrafa de alimentação que recebe 600 volts do umbilical e entrega 15 volts e 100 ampères para o ROV.</i> (clique: a garrafa desce para o mar e aparecem os nomes da equipe.)',
     html: `
       <div class="t claro" data-p="-1" data-d="500" style="left:5.5vw; top:14vh; max-width:44vw">
-        <div class="logos"><img src="img/logo-hackies-2026-branca.png" alt="HackIES 2026"><img src="img/logo-brs-branca.png" alt="BRS Robótica Submarina"><span class="tag">[ desafio D02 ]</span></div>
+        <div class="logos"><img src="img/logo-hackies-2026-branca.png" alt="HackIES 2026"><img src="img/logo-brs-branca.png" alt="BRS Robótica Submarina"></div>
         <div class="gigante" style="font-size:clamp(40px, 5.9vw, 120px); white-space:nowrap">600 V <span style="opacity:.55">→</span> 15 V.</div>
         <div class="medio" style="margin-top:24px; opacity:.94">uma garrafa de alimentação para ROVs.</div>
       </div>
