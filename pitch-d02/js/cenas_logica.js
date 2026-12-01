@@ -56,7 +56,7 @@ export function telaDoisEstagios() {
   const k1 = new THREE.DirectionalLight(0xffffff, 2.2); k1.position.set(1, 3, 4); tl.cena.add(k1);
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.4); k2.position.set(-2, 2.5, -3); tl.cena.add(k2);
   const k3 = new THREE.DirectionalLight(0xffffff, 1.6); k3.position.set(0.5, -3, 2); tl.cena.add(k3);   // de baixo, para os DCMs
-  // a garrafa inteira aberta: no início os dois estágios acesos; depois o BCM (visto de cima) e o DCM (visto de baixo)
+  // a garrafa inteira aberta: primeiro só o BCM aceso (visto de cima); no clique, o DCM (visto de baixo)
   let g = null;
   const cBcm = new THREE.Vector3(), cDcm = new THREE.Vector3();
   tl.montar = async (renderer) => {
@@ -67,7 +67,7 @@ export function telaDoisEstagios() {
   };
   let ultimo = -1;
   tl.estado = (p, imediato) => {
-    g?.destacar(p < 0 ? [...BCMS, ...DCMS] : p === 0 ? BCMS : DCMS);
+    g?.destacar(p >= 1 ? DCMS : BCMS);   // o foco começa no BCM; os DCMs só acendem no clique (pedido do usuário, 01/12/2026)
     const vBcm = () => irCam(tl, cBcm.clone().add(new THREE.Vector3(0.03, 0.17, 0.27)), cBcm, p < 0 ? 6 : 3.5, false, 'sine.inOut');
     if (p < 0) { irCam(tl, VISTA_GERAL.pos, VISTA_GERAL.alvo, 0, true); vBcm(); }   // um movimento só, desde a entrada
     else if (p === 0 && ultimo === 1) vBcm();                                          // voltou do DCM
