@@ -68,7 +68,7 @@ export function telaExplorar() {
     tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: SEQUENCIA.length, interativa: true,
     notas: 'Tela livre. Cada clique (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, saída, conectores de saída, supervisão, placa fria, abas e tampa de serviço; depois segue para as perguntas. Duplo clique numa peça abre aquela peça; a sequência continua dela. Arraste para girar e use a roda para aproximar; esquerda ou botão direito volta.',
     html: `<div class="coluna"><div class="t titulo" data-p="-1">a garrafa, aberta.</div>
-      <div class="t item destaque troca-js" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
+      <div class="t item destaque" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
   });
   fundoEstudio(tl.cena, 0x0e1626, 0x04060a, 0x2a78d6, 0.35);
   tl.cena.add(new THREE.HemisphereLight(0xcfe0ff, 0x0a0f18, 0.9));
@@ -76,20 +76,31 @@ export function telaExplorar() {
   const k2 = new THREE.DirectionalLight(0x9cc6ff, 1.2); k2.position.set(-2, 2, -3); tl.cena.add(k2);
   let g = null, controles = null, todas = [];
   const info = () => tl.dom?.querySelector('#explorar-info');
-  let trocaT = null;
-  const mostrarInfo = (cat) => {
+  // painel da peça: posição na sequência, nome em destaque, modelo, "o que é", "o que faz" e a fonte.
+  // Ao trocar de peça, as linhas antigas sobem e somem uma a uma; as novas entram em cascata, saindo do desfoque.
+  const painel = (i, k) => {
+    const [nome, ...resto] = i.nome.split(' · ');
+    const pos = k >= 0 ? `${String(k + 1).padStart(2, '0')} / ${SEQUENCIA.length}` : 'peça escolhida';
+    return `<div class="peca"><div class="linha peca-pos">[ ${pos} ]</div><div class="linha peca-nome">${nome}</div>`
+      + (resto.length ? `<div class="linha peca-modelo">${resto.join(' · ')}</div>` : '')
+      + `<div class="linha peca-rotulo">o que é</div><div class="linha peca-texto">${i.e}</div>`
+      + `<div class="linha peca-rotulo">o que faz</div><div class="linha peca-texto">${i.faz}</div>`
+      + `<div class="linha tag">[ ${i.tag} ]</div></div>`;
+  };
+  let trocaT = null, htmlAtual = '';
+  const mostrarInfo = (cat, k = -1) => {
     const el = info(); if (!el) return;
     const i = cat && INFO[cat];
-    const html = i ? `<b>${i.nome}</b><br><span style="opacity:.8">o que é:</span> ${i.e}<br><span style="opacity:.8">o que faz:</span> ${i.faz}<span class="tag">[ ${i.tag} ]</span>` : '';
-    const visivel = el.style.display !== 'none' && el.innerHTML !== '';
-    if (visivel && el.innerHTML === html) return;
-    // apaga o texto da peça anterior e escreve o da nova, no mesmo lugar
+    const html = i ? painel(i, k) : '';
+    if (html === htmlAtual) return;
+    htmlAtual = html;
     clearTimeout(trocaT);
-    el.classList.add('apagando');
+    const velhas = [...el.querySelectorAll('.linha')];
+    velhas.forEach((l, n) => { l.style.transitionDelay = `${n * 28}ms`; l.classList.remove('on'); l.classList.add('sai'); });
     trocaT = setTimeout(() => {
       el.innerHTML = html; el.style.display = html ? '' : 'none';
-      trocaT = setTimeout(() => el.classList.remove('apagando'), 30);
-    }, visivel ? 340 : 0);
+      trocaT = setTimeout(() => el.querySelectorAll('.linha').forEach((l, n) => { l.style.transitionDelay = `${n * 95}ms`; l.classList.add('on'); }), 30);
+    }, velhas.length ? 300 : 0);
   };
   // aproxima a câmera da peça escolhida, mantendo o ângulo de onde o apresentador está olhando (ou o ângulo `de` da sequência)
   const focar = (caixa, de = null) => {
@@ -101,17 +112,17 @@ export function telaExplorar() {
     gsap.to(controles.target, { x: c.x, y: c.y, z: c.z, duration: D(2.0), ease: 'sine.inOut', overwrite: 'auto' });
     gsap.to(tl.camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: D(2.0), ease: 'sine.inOut', overwrite: 'auto' });
   };
-  const mostrarGrupo = (grupo, de = null) => {
+  const mostrarGrupo = (grupo, de = null, k = -1) => {
     if (!g) return;
     g.destacar(grupo);
     focar(g.caixaCat(grupo), de);
-    mostrarInfo(grupo[0]);
+    mostrarInfo(grupo[0], k);
   };
   const escolher = (cat) => {
     if (!g) return;
     if (cat && INFO[cat]) {
-      mostrarGrupo(cat === 'pen2' || cat === 'pen3' ? ['pen2', 'pen3'] : [cat]);
       const k = passoDe(cat);
+      mostrarGrupo(cat === 'pen2' || cat === 'pen3' ? ['pen2', 'pen3'] : [cat], null, k);
       if (k >= 0) tl.navegar?.ir(k);   // a sequência continua a partir desta peça
     } else { g.destacar(todas); mostrarInfo(null); }
   };
@@ -157,7 +168,7 @@ export function telaExplorar() {
     });
   };
   tl.estado = (p, imediato) => {
-    if (p >= 0) { const s = SEQUENCIA[p]; mostrarGrupo(s.cats, s.de || null); return; }
+    if (p >= 0) { const s = SEQUENCIA[p]; mostrarGrupo(s.cats, s.de || null, p); return; }
     gsap.killTweensOf([tl.camera.position, controles?.target].filter(Boolean));
     if (imediato || !controles) {
       tl.camera.position.copy(VISTA_GERAL.pos); tl.alvo.copy(VISTA_GERAL.alvo);

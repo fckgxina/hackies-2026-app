@@ -115,3 +115,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .coluna .item.troca-js { clip-path: inset(0 -4% 0 0);
   transition: clip-path 600ms var(--ease-io), opacity 900ms var(--ease-out), transform 900ms var(--ease-out), filter 900ms var(--ease-out); }
 .coluna .item.troca-js.apagando { clip-path: inset(0 100% 0 0); transition-duration: 320ms; }
+/* painel da peça na tela "a garrafa, aberta": linhas que entram em cascata e saem subindo */
+.peca .linha { opacity: 0; transform: translateY(10px); filter: blur(6px);
+  transition: opacity 560ms var(--ease-out), transform 680ms var(--ease-out), filter 560ms var(--ease-out); }
+.peca .linha.on { opacity: 1; transform: none; filter: none; }
+.peca .linha.sai { opacity: 0; transform: translateY(-8px); filter: blur(4px); transition-duration: 240ms; }
+.peca-pos { font-family: var(--mono); font-size: clamp(10px, .74vw, 12px); letter-spacing: .12em; opacity: .62; }
+.peca-nome { font-weight: 760; font-stretch: 118%; font-size: clamp(26px, 2.5vw, 46px); line-height: 1.02; letter-spacing: -0.02em; margin: 8px 0 4px; }
+.peca-modelo { font-family: var(--mono); font-size: clamp(11px, .86vw, 14px); letter-spacing: .05em; opacity: .72; margin-bottom: 6px; }
+.peca-rotulo { font-family: var(--mono); font-size: clamp(10px, .72vw, 12px); letter-spacing: .14em; text-transform: uppercase; opacity: .58; margin-top: 14px; }
+.peca-texto { font-size: clamp(15px, 1.22vw, 22px); line-height: 1.38; margin-top: 3px; }
+.peca .tag { margin-top: 14px; }
