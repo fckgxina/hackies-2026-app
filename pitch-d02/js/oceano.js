@@ -86,7 +86,8 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
         vec2 di = p.xz - uImp.xy; float ri = length(di) + 1e-4; float ti = uT - uImp.z;
         if (uImp.w > 0. && ti > 0.) {
           float k = 6.2832 / 1.5, c = 2.2;
-          float env = uImp.w * exp(-ti / 4.5) * exp(-ri * .12) * smoothstep(c * ti + .3, c * ti - 2.2, ri);
+          // só num raio em volta da entrada (≈ 5 u): o resto do mar não muda (pedido do usuário, 01/12/2026)
+          float env = uImp.w * exp(-ti / 3.) * exp(-ri * .35) * smoothstep(c * ti + .3, c * ti - 2.2, ri) * smoothstep(5., 2.5, ri);
           float f = k * (ri - c * ti);
           d.y += env * sin(f); float dh = env * k * cos(f);
           T.y += dh * di.x / ri; B.y += dh * di.y / ri;
@@ -134,7 +135,7 @@ export function criarOceano(cena, { paleta = 'amanhecer', solAzimute = 0.0 } = {
           vec2 q = vP.xz - di / (ri + .6) * ti * .35;
           float nz = fbm(q * 2.3 + vec2(uT * .17, -uT * .11));
           float nucleo = smoothstep(raio, raio - .7, ri) * smoothstep(0., .4, ti) * exp(-ti / 7.) * smoothstep(.32, .66, nz + .35 * exp(-ti * .5));
-          float frente = exp(-pow((ri - 2.2 * ti + .5) / .6, 2.)) * exp(-ti / 2.6) * smoothstep(.38, .68, nz) * smoothstep(0., .5, ti);
+          float frente = exp(-pow((ri - 2.2 * ti + .5) / .6, 2.)) * exp(-ti / 2.6) * smoothstep(.38, .68, nz) * smoothstep(0., .5, ti) * smoothstep(4.5, 2.5, ri);
           esp = max(nucleo * 1.5, frente * .9);
           // faixa de espuma colada ao casco enquanto ele atravessa a superfície
           if (uPeg.w > 0.) {

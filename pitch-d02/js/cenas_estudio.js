@@ -360,7 +360,7 @@ export function telaPorDentro() {
     notas: '<i>Por fora, a garrafa é um tubo comercial de alumínio de 4 polegadas, fechado numa ponta por uma tampa cega. (clique) A outra ponta é a tampa de serviço, que concentra tudo: a entrada de 600 volts, as duas saídas de 100 ampères, os sinais e a válvula, em furos roscados. Por dentro, o conjunto sai inteiro por essa tampa: a placa fria, com os BCMs em cima e os DCMs embaixo. Todas as peças do modelo são reais, com fabricante e datasheet, e a verificação deu zero interferências entre mais de mil pares de peças.</i>',
     // a tela mostra e fala da garrafa por fora e por dentro (pedido do usuário, 01/12/2026); o detalhe de cada peça fica na garrafa aberta
     html: coluna('a garrafa, por fora e por dentro.', [
-      { html: '<b>por fora</b>: tubo de alumínio Blue Robotics de 4″, fechado numa ponta por uma tampa cega.', tag: 'Ø 103 × 400 mm' },
+      { html: '<b>por fora</b>: tubo de alumínio Blue Robotics de 4″, fechado numa ponta por uma tampa cega.', tag: 'Ø 112 mm (103 por dentro) × 400 mm' },
       { p: 0, html: '<b>uma tampa de serviço</b> concentra tudo: 600 V, +15 V, retorno, sinais e válvula, em furos roscados.', tag: 'DEC-005', destaque: true },
       { p: 0, d: 300, html: '<b>por dentro</b>: o conjunto sai inteiro pela tampa de serviço; placa fria com os BCMs em cima e os DCMs embaixo.', tag: 'DEC-005' },
       { p: 0, d: 600, html: '<b>peças reais</b>, com fabricante e datasheet: 0 interferências em 1.084 pares.', tag: 'verificação do modelo 3D · não é ensaio' },
