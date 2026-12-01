@@ -62,11 +62,14 @@ const SEQUENCIA = [{ cats: ['pen1'] }, { cats: ['entrada'] }, { cats: ['bcm1', '
   { cats: ['dcm1', 'dcm2', 'dcm3', 'dcm4', 'dcm5', 'dcm6'], de: new THREE.Vector3(0.05, -0.45, 0.89) }, { cats: ['filtro'], de: new THREE.Vector3(0.05, -0.5, 0.86) },
   { cats: ['saida'] }, { cats: ['pen2', 'pen3'] }, { cats: ['supervisao'] }, { cats: ['placa'] }, { cats: ['abas'] }, { cats: ['tampa'] }];
 const passoDe = (cat) => SEQUENCIA.findIndex((s) => s.cats.includes(cat));
+// depois da última peça, um passo a mais: a vista geral, livre (pedido do usuário, 01/12/2026). Aí o apresentador gira,
+// aproxima e clica numa peça para focar e explicar; clicar fora da peça volta para a vista geral.
+const FIM = SEQUENCIA.length;
 
 export function telaExplorar() {
   const tl = novaTela({
-    tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: SEQUENCIA.length, interativa: true,
-    notas: 'Tela livre. Cada clique (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, saída, conectores de saída, supervisão, placa fria, abas e tampa de serviço; depois segue para as perguntas. Duplo clique numa peça abre aquela peça; a sequência continua dela. Arraste para girar e use a roda para aproximar; esquerda ou botão direito volta.',
+    tema: 'escuro', nome: 'Explore a garrafa', tempo: 'livre', passos: SEQUENCIA.length + 1, interativa: true,
+    notas: 'Tela livre. Cada clique (ou →, ou o passador) vai para a próxima peça, pelo caminho da energia: conector de entrada, bloco de entrada, BCMs, barramento, DCMs, placa dos filtros, saída, conectores de saída, supervisão, placa fria, abas e tampa de serviço. Duplo clique numa peça abre aquela peça; a sequência continua dela. Depois da tampa, o clique volta para a vista geral da garrafa, livre: arraste para girar, use a roda para aproximar e clique numa peça para focar nela e ver a explicação; clique fora da peça volta para a vista geral; na vista geral, clique fora da garrafa (metade direita, ou →) vai para as perguntas. Esquerda ou botão direito volta.',
     html: `<div class="coluna"><div class="t titulo" data-p="-1">a garrafa, aberta.</div>
       <div class="t item destaque" data-p="-1" id="explorar-info" style="display:none"></div></div>`,
   });
@@ -118,13 +121,30 @@ export function telaExplorar() {
     focar(g.caixaCat(grupo), de);
     mostrarInfo(grupo[0], k);
   };
+  let passoAtual = -1, focada = null;
+  const grupoDe = (cat) => (cat === 'pen2' || cat === 'pen3' ? ['pen2', 'pen3'] : [cat]);
   const escolher = (cat) => {
     if (!g) return;
     if (cat && INFO[cat]) {
       const k = passoDe(cat);
-      mostrarGrupo(cat === 'pen2' || cat === 'pen3' ? ['pen2', 'pen3'] : [cat], null, k);
+      mostrarGrupo(grupoDe(cat), null, k);
       if (k >= 0) tl.navegar?.ir(k);   // a sequência continua a partir desta peça
     } else { g.destacar(todas); mostrarInfo(null); }
+  };
+  // vista geral: a garrafa inteira, tudo aceso, sem painel
+  const vistaGeral = (imediato) => {
+    focada = null;
+    gsap.killTweensOf([tl.camera.position, controles?.target].filter(Boolean));
+    if (imediato || !controles) {
+      tl.camera.position.copy(VISTA_GERAL.pos); tl.alvo.copy(VISTA_GERAL.alvo);
+      if (controles) { controles.target.copy(VISTA_GERAL.alvo); controles.update(); }
+      tl.camera.lookAt(tl.alvo);
+    } else {
+      const a = VISTA_GERAL.alvo, q = VISTA_GERAL.pos;
+      gsap.to(controles.target, { x: a.x, y: a.y, z: a.z, duration: D(2.4), ease: 'sine.inOut' });
+      gsap.to(tl.camera.position, { x: q.x, y: q.y, z: q.z, duration: D(2.4), ease: 'sine.inOut' });
+    }
+    if (g) { g.destacar(todas); mostrarInfo(null); }
   };
   tl.montar = async (renderer) => {
     tl.cena.environment = ambienteEstudio(renderer, { intensidade: 1 });
@@ -146,11 +166,20 @@ export function telaExplorar() {
     // um clique: próxima peça (na metade esquerda, a anterior); duplo clique numa peça: abre aquela peça.
     // Com a câmera perto, quase todo ponto da tela tem alguma peça atrás; o duplo clique tira a ambiguidade.
     let ultimo = 0, adiado = null;
-    const pecaNoPonto = (ev) => {
+    const acertar = (ev) => {
       ndc.set((ev.clientX / innerWidth) * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
       ray.setFromCamera(ndc, tl.camera);
-      const dentro = ray.intersectObjects(g.malhas, false).find((h) => !CONTEINERES.includes(h.object.userData.cat));
-      if (dentro) escolher(dentro.object.userData.cat);
+      const hits = ray.intersectObjects(g.malhas, false);
+      return { dentro: hits.find((h) => !CONTEINERES.includes(h.object.userData.cat) && INFO[h.object.userData.cat]), algo: hits.length > 0 };
+    };
+    const pecaNoPonto = (ev) => { const { dentro } = acertar(ev); if (dentro) escolher(dentro.object.userData.cat); };
+    // modo livre (vista geral, depois da sequência): um clique numa peça foca e explica; fora da peça, volta à vista
+    // geral; na vista geral, fora da garrafa, navega como nas outras telas. No tubo transparente sem peça, não faz nada.
+    const cliqueLivre = (ev) => {
+      const { dentro, algo } = acertar(ev);
+      if (dentro) { const cat = dentro.object.userData.cat; focada = cat; mostrarGrupo(grupoDe(cat), null, -1); return; }
+      if (focada) { vistaGeral(false); return; }
+      if (!algo) { if (ev.clientX < innerWidth / 2) tl.navegar?.voltar(); else tl.navegar?.avancar(); }
     };
     canvas.addEventListener('pointerup', (ev) => {
       if (!controles.enabled || !ini || ev.button !== ini.b) return;
@@ -159,6 +188,7 @@ export function telaExplorar() {
       if (arrastou) return;
       if (ev.button === 2) { tl.navegar?.voltar(); return; }
       if (ev.button !== 0) return;
+      if (passoAtual === FIM) { cliqueLivre(ev); return; }
       const agora = performance.now();
       if (adiado && agora - ultimo < 320) { clearTimeout(adiado); adiado = null; pecaNoPonto(ev); return; }
       ultimo = agora;
@@ -168,18 +198,9 @@ export function telaExplorar() {
     });
   };
   tl.estado = (p, imediato) => {
-    if (p >= 0) { const s = SEQUENCIA[p]; mostrarGrupo(s.cats, s.de || null, p); return; }
-    gsap.killTweensOf([tl.camera.position, controles?.target].filter(Boolean));
-    if (imediato || !controles) {
-      tl.camera.position.copy(VISTA_GERAL.pos); tl.alvo.copy(VISTA_GERAL.alvo);
-      if (controles) { controles.target.copy(VISTA_GERAL.alvo); controles.update(); }
-      tl.camera.lookAt(tl.alvo);
-    } else {
-      const a = VISTA_GERAL.alvo, q = VISTA_GERAL.pos;
-      gsap.to(controles.target, { x: a.x, y: a.y, z: a.z, duration: D(2.0), ease: 'sine.inOut' });
-      gsap.to(tl.camera.position, { x: q.x, y: q.y, z: q.z, duration: D(2.0), ease: 'sine.inOut' });
-    }
-    if (g) { g.destacar(todas); mostrarInfo(null); }
+    passoAtual = p;
+    if (p >= 0 && p < FIM) { focada = null; const s = SEQUENCIA[p]; mostrarGrupo(s.cats, s.de || null, p); return; }
+    vistaGeral(imediato);   // na entrada e depois da última peça
   };
   tl.entrar = () => { if (controles) controles.enabled = true; mostrarInfo(null); };
   tl.sair = () => { if (controles) controles.enabled = false; };

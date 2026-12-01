@@ -105,6 +105,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 .t.on .diag .et { opacity: 1; transform: none; }
 .t.on .diag .et .fio { stroke-dashoffset: 0; }
 
+/* tela da solução: título no alto, diagrama no meio, uma legenda por etapa embaixo (entram junto com a etapa) */
+.titulo-livre { left: 5.5vw; top: 7vh; color: #fff; font-weight: 780; font-stretch: 122%; font-size: clamp(30px, 3.5vw, 66px); line-height: 1; letter-spacing: -0.03em; }
+.titulo-livre .tag { display: block; font-weight: 400; font-stretch: 100%; margin-top: 14px; letter-spacing: .08em; }
+.solucao { left: 0; right: 0; top: 24vh; display: flex; flex-direction: column; align-items: center; }
+.solucao .diag { height: 44vh; }
+.solucao .diag .et { transition-delay: calc(var(--i) * 1000ms + 300ms); }
+.solucao .diag .et .fio { transition-delay: calc(var(--i) * 1000ms + 500ms); }
+.legendas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.8vw; width: min(90vw, calc(44vh * 1200 / 412)); margin-top: 4vh; }
+.leg { border-top: 2px solid var(--c); padding-top: 12px; opacity: 0; transform: translateY(8px);
+  transition: opacity 800ms var(--ease-out) calc(var(--i) * 1000ms + 650ms), transform 800ms var(--ease-out) calc(var(--i) * 1000ms + 650ms); }
+.t.on .leg { opacity: 1; transform: none; }
+.leg-nome { font-family: var(--mono); font-size: clamp(11px, .8vw, 15px); letter-spacing: .08em; text-transform: uppercase; color: var(--c); margin-bottom: 8px; }
+.leg-txt { font-size: clamp(14px, 1.12vw, 21px); line-height: 1.32; color: #fff; }
+
 @media (prefers-reduced-motion: reduce) {
   .t { transform: none; filter: none; transition: opacity 400ms ease; }
 }

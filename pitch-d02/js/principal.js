@@ -1,9 +1,9 @@
-/* Monta as telas do roteiro (latex/roteiro-pitch/) e começa. A 9 (a garrafa, aberta) é livre: o mouse gira e escolhe peças.
+/* Monta as telas do roteiro (latex/roteiro-pitch/) e começa. A 10 (a garrafa, aberta) é livre: o mouse gira e escolhe peças.
  * Saíram da apresentação a pedido do usuário (01/12/2026), com o código preservado fora desta lista: barramento e calor
  * (cenas_estudio.js: telaBarramento, telaCalor), decisões (cenas_estudio.js: telaDecisoes) e o que falta (cenas_mar.js: telaOQueFalta). */
 import { criarMotor } from './motor.js';
 import { telaAbertura, telaPerguntas } from './cenas_mar.js';
-import { telaDesafio, telaDoisEstagios, telaDCM } from './cenas_logica.js';
+import { telaDesafio, telaSolucao, telaDoisEstagios, telaDCM } from './cenas_logica.js';
 import { telaExplorar } from './cena_explorar.js';
 import { telaBCM, telaCaminho, telaCustos, telaPorDentro } from './cenas_estudio.js';
 
@@ -18,7 +18,7 @@ const motor = criarMotor({
     carga.querySelector('.carga-rot').textContent = nome ? `[ preparando · ${nome.toLowerCase()} ]` : '[ pronto ]';
   },
 });
-[telaAbertura, telaDesafio, telaDoisEstagios, telaBCM, telaDCM, telaCaminho, telaCustos,
+[telaAbertura, telaDesafio, telaSolucao, telaDoisEstagios, telaBCM, telaDCM, telaCaminho, telaCustos,
   telaPorDentro, telaExplorar, telaPerguntas].forEach((f) => motor.registrar(f()));
 
 try {

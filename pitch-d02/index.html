@@ -10,10 +10,10 @@
   Abrir:  python -m http.server 5173 --directory app-web   →   http://localhost:5173/pitch-d02/
   Clique: metade direita da tela vai para a próxima TELA · metade esquerda (ou botão direito) volta. Dentro de cada tela,
   os itens aparecem sozinhos, um de cada vez, em cascata (~0,8 s); os que trocam o assunto (BCM → DCM etc., `cliques` da tela) esperam o clique;
-  a tela 9 avança peça a peça no clique.
-  Tela 9 (a garrafa, aberta): um clique (ou →) vai para a próxima peça da sequência; duplo clique numa peça abre aquela; arrastar gira.
+  a tela 10 avança peça a peça no clique.
+  Tela 10 (a garrafa, aberta): um clique (ou →) vai para a próxima peça da sequência; duplo clique numa peça abre aquela; arrastar gira.
   Teclas: → espaço Enter avançam · ← volta · F tela cheia · N notas do apresentador
-          R recomeça a tela · 1–9 e 0 (10) pulam para a tela. Sem contador nem alças na tela (o número está nas notas).
+          R recomeça a tela · 1–9, 0 (10) e - (11) pulam para a tela. Sem contador nem alças na tela (o número está nas notas).
   Layout: texto sempre na coluna da esquerda; o 3D desenha à direita (setViewOffset). Nada de figura por cima de texto.
 -->
 <!-- Todos os módulos levam a mesma versão (?v=): ao publicar, troque o número aqui e no principal.js; assim nenhum
@@ -21,18 +21,19 @@
 <script type="importmap">{"imports":{
   "three":"../vendor/three@0.170.0/build/three.module.js",
   "three/addons/":"../vendor/three@0.170.0/examples/jsm/",
-  "./js/motor.js":"./js/motor.js?v=46",
-  "./js/comum.js":"./js/comum.js?v=46",
-  "./js/garrafa.js":"./js/garrafa.js?v=46",
-  "./js/oceano.js":"./js/oceano.js?v=46",
-  "./js/cenas_mar.js":"./js/cenas_mar.js?v=46",
-  "./js/cenas_logica.js":"./js/cenas_logica.js?v=46",
-  "./js/cenas_estudio.js":"./js/cenas_estudio.js?v=46",
-  "./js/cena_explorar.js":"./js/cena_explorar.js?v=46",
-  "./js/rov.js":"./js/rov.js?v=46"}}</script>
+  "./js/motor.js":"./js/motor.js?v=48",
+  "./js/comum.js":"./js/comum.js?v=48",
+  "./js/garrafa.js":"./js/garrafa.js?v=48",
+  "./js/oceano.js":"./js/oceano.js?v=48",
+  "./js/cenas_mar.js":"./js/cenas_mar.js?v=48",
+  "./js/cenas_logica.js":"./js/cenas_logica.js?v=48",
+  "./js/cenas_estudio.js":"./js/cenas_estudio.js?v=48",
+  "./js/cena_explorar.js":"./js/cena_explorar.js?v=48",
+  "./js/rov.js":"./js/rov.js?v=48",
+  "./js/diagrama.js":"./js/diagrama.js?v=48"}}</script>
 <link rel="stylesheet" href="../vendor/@fontsource-variable/archivo@5.3.0/wdth.css">
 <link rel="stylesheet" href="../vendor/@fontsource/geist-mono@5.3.0/400.css">
-<link rel="stylesheet" href="estilo.css?v=18">
+<link rel="stylesheet" href="estilo.css?v=19">
 <script src="../vendor/gsap@3.15.1/dist/gsap.min.js"></script>
 <script src="../vendor/gsap@3.15.1/dist/CustomEase.min.js"></script>
 </head>
@@ -45,6 +46,6 @@
 </div>
 <div id="notas" hidden></div>
 <div id="carga"><div class="carga-num">0</div><div class="carga-rot">[ preparando os mundos ]</div></div>
-<script type="module" src="js/principal.js?v=46"></script>
+<script type="module" src="js/principal.js?v=48"></script>
 </body>
 </html>
